@@ -172,6 +172,13 @@ details.adv[open]>summary{margin-bottom:10px;color:var(--ink)}
 
 .split{display:flex;height:30px;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0 6px;background:var(--dark)}
 .split i{display:block;height:100%;min-width:0}
+.pay{display:grid;gap:6px;margin:0 0 10px}
+.payrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;background:var(--dark);border-radius:8px;padding:6px 6px 6px 12px;cursor:pointer}
+.payrow b{display:block;font:600 14.5px var(--f-d);line-height:1.25}
+.payrow small{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.payrow select{appearance:none;-webkit-appearance:none;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffb627'/%3E%3C/svg%3E") no-repeat right 12px center;border:2px solid var(--line);border-radius:999px;color:var(--ink);font:600 14px var(--f-d);padding:8px 30px 8px 14px;min-height:42px;max-width:100%;cursor:pointer}
+.payrow select:focus-visible{outline:3px solid var(--genda);outline-offset:2px}
+.payrow option{background:#1d1238;color:#fff5e0}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin:0 0 12px;padding:0;list-style:none}
 .legend li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px}
@@ -294,16 +301,27 @@ const SCHOOL={budget:{n:'Sasta private school',p:{t1:60000,t2:35000,t3:18000}},m
 const KIDCOST={t1:[150000,15000],t2:[90000,10000],t3:[50000,6000]};
 const LEVELS=['Start','Hero','Size','Khana','Daaru','Tashan','Kapde-Gehne','Honeymoon','Bill','Jeb vs Loan','Shaadi ke baad','Report Card'];
 
+/* ---------- kaun kya bharega ---------- */
+const BK={venue:'Venue, khana, daaru',show:'Sajawat, gaana, photo',wear:'Kapde, sona',guest:'Mehmaan, rishtedaar',honey:'Honeymoon'};
+const PAYER={hum:'Main',mine:'Mera ghar',theirs:'Unki taraf',duo:'Main + partner',fams:'Dono ghar'};
+const PAYL={hum:'main khud',mine:'mere ghar wale',theirs:'unki taraf',duo:'main + partner, aadha-aadha',fams:'dono ghar wale, aadha-aadha'};
+const PAYF={hum:[1,0,0],mine:[0,1,0],theirs:[0,0,1],duo:[.5,0,.5],fams:[0,.5,.5]};   // [meri jeb, mera ghar, unki taraf]
+const allPay=(w,h)=>({venue:w,show:w,wear:w,guest:w,honey:h});
+const PAYPRE={self:{n:'Sab main khud',d:'Poora bill meri jeb se',p:()=>allPay('hum','hum')},duo:{n:'Main + partner',d:'Hum dono aadha-aadha',p:()=>allPay('duo','duo')},
+ fams:{n:'Dono ghar wale',d:'Mummy-papa, dono taraf ke',p:()=>allPay('fams','hum')},
+ trad:{n:'Ladki wale mezbaan',d:'Purana riwaaz',p:r=>({venue:r==='groom'?'theirs':'mine',show:'fams',wear:'fams',guest:'fams',honey:r==='groom'?'hum':'theirs'})}};
+function fixPay(){const pre=PAYPRE[S.paypre];S.pay=pre?pre.p(S.role):{...PAYPRE.duo.p(S.role),...(S.pay||{})};for(const k in BK)if(!PAYF[S.pay[k]])S.pay[k]='hum';if(!pre)S.paypre='custom';}
+
 /* ---------- state ---------- */
 const D={step:0,max:0,role:'groom',income:80000,savings:300000,months:12,tier:'t1',guests:300,style:'classic',
  nonveg:false,fx_live:false,fx_dessert:false,fx_welcome:false,daaru:'none',dsrc:'theka',drinkers:40,dall:false,
  goldRate:12500,honey:'none',hnights:5,hlevel:'comfy',rnights:2,buses:1,buffer:7,
- share:50,family:0,gift:'lifafa',lifafa:1100,name:'',phone:'',email:'',consent:false,
+ paypre:'duo',pay:null,family:0,gift:'lifafa',lifafa:1100,name:'',phone:'',email:'',consent:false,
  mus:'auto',fast:true,tch:{},msave:null,rate:13,tenure:3,spEarns:true,spIncome:null,hike:8,spHike:8,living:null,inlaw:60000,relWed:3,relWedCost:15000,trips:80000,kid:3,school:'mid',divY:5,sound:true,
  ...STYLE.classic.p};
 let S={...D};
-try{const j=JSON.parse(localStorage.getItem('wcs3d')||'null'); if(j&&typeof j==='object') S={...D,...j};}catch(e){}
-S.tch={...(S.tch||{})};
+try{const j=JSON.parse(localStorage.getItem('wcs3d')||'null'); if(j&&typeof j==='object'){S={...D,...j};if(!j.paypre&&j.share===100)S.paypre='self';}}catch(e){}
+S.tch={...(S.tch||{})};fixPay();
 const save=()=>{try{const {name,phone,email,...rest}=S;localStorage.setItem('wcs3d',JSON.stringify(rest));}catch(e){}};
 const DER={msave:s=>Math.round(s.income*.3/1000)*1000, spIncome:s=>Math.round(s.income*.7/1000)*1000, living:s=>Math.max(10000,Math.round((s.income-V('msave',s))*1.4/1000)*1000)};
 function V(k,s=S){return (DER[k]&&s[k]==null)?DER[k](s):s[k];}
@@ -336,16 +354,21 @@ function compute(s){
   const guestc=INVITE[s.invite].f(hh)+s.rooms*s.rnights*4500*T.m+s.buses*18000+RET[s.retgift].p*hh;
   const rel=REL[s.relgift].p*T.soft+25000*T.m;
   const planner=s.planner?.08*(rent+tent+food+decor+ent):0;
-  const tax=(.18*(rent+tent+decor+ent+photo+planner)+.05*food)*{t1:1,t2:.7,t3:.4}[s.tier];   // smaller towns: fewer vendors bill GST
+  const tf={t1:1,t2:.7,t3:.4}[s.tier],tax=(.18*(rent+tent+decor+ent+photo+planner)+.05*food)*tf;   // smaller towns: fewer vendors bill GST
   const sub=rent+tent+food+daaru+decor+ent+photo+outfit+gold+guestc+rel+planner+tax;
   const buffer=sub*s.buffer/100, wedding=sub+buffer;
   const hm=HONEY[s.honey], honey=hm.p?hm.p*(.4+.6*s.hnights/hm.nt)*HLV[s.hlevel].m:0;
   const lines=[[2,'Venue ka kiraya',rent],[2,'Tent, kursi, generator',tent],[3,'Khana ('+Math.round(plates)+' plate)',food],[4,'Daaru + bar',daaru],
     [5,'Sajawat',decor],[5,'Naach-gaana, band-baaja',ent],[5,'Photo-video',photo],[6,'Kapde + makeup',outfit],[6,'Sona ('+s.gold+' g, making + GST)',gold],
     [7,'Mehmaan-nawazi',guestc],[7,'Rishtedaari + pandit ji',rel],[7,'Planner ki fees',planner],[7,'GST (venue, sajawat, photo 18%; khana 5%)',tax],[7,'Phupha ji naraz fund ('+s.buffer+'%)',buffer],[7,'Honeymoon'+(hm.p?' · '+hm.n:''),honey]].filter(l=>l[2]>0);
-  const gm=GIFT[s.gift]||GIFT.none,gifts=gm.p?s.lifafa*T.soft*hh*s.share/100+gm.f*T.soft:0;
-  const total=wedding+honey, need=Math.max(0,wedding*s.share/100+honey-gifts);
-  return {lines,total,wedding,honey,need,gifts,hh,plate,plates,heads,daaru,gold,food};
+  // five buckets (tax and the buffer travel with the thing they belong to), each with its own payer
+  const bf=1+s.buffer/100,bk={venue:(rent+tent+food+daaru+tf*(.18*(rent+tent)+.05*food))*bf,show:(decor+ent+photo)*(1+.18*tf)*bf,wear:(outfit+gold)*bf,guest:(guestc+rel+planner*(1+.18*tf))*bf,honey};
+  const pay=s.pay||PAYPRE.duo.p(s.role);let own=0,famPay=0,theirPay=0,ownW=0,famW=0;
+  for(const k in bk){const f=PAYF[pay[k]]||PAYF.hum;own+=bk[k]*f[0];famPay+=bk[k]*f[1];theirPay+=bk[k]*f[2];if(k!=='honey'){ownW+=bk[k]*f[0];famW+=bk[k]*f[1];}}
+  // shagun comes to the side that hosts; you keep the part that matches what you paid yourself
+  const side=(ownW+famW)/Math.max(1,wedding),gm=GIFT[s.gift]||GIFT.none,gifts=gm.p&&ownW>0?(s.lifafa*T.soft*hh*side+gm.f*T.soft*Math.min(1,side*2))*ownW/(ownW+famW):0;
+  const total=wedding+honey, need=Math.max(0,own-gifts);
+  return {lines,total,wedding,honey,need,gifts,hh,plate,plates,heads,daaru,gold,food,bk,own,famPay,theirPay};
 }
 function plan(s,c=compute(s)){
   const ms=V('msave',s), future=ms*s.months, fam=V('family',s), funds=s.savings+fam+future, gap=c.need-funds;
@@ -1000,7 +1023,7 @@ function tick(dt){
     else{gT=[HX-.8,2];bT=[HX+.8,2];const isl=island(S.honey);isl.visible=true;if(isl.boat)isl.boat.position.x+=Math.sin(t*.6)*dt*.8;plane.visible=true;plane.position.x=HX-30+((t*7)%60);plane.position.y=14+Math.sin(t)*.6;if(Math.random()<dt*6)spark(plane.position.x-2,plane.position.y,-18,-1,rnd(-.2,.2),0,1,0xffffff,0,1.2);snowP.visible=S.honey==='manali';
       if(snowP.visible){const a=snowP.geometry.attributes.position.array;for(let i=1;i<a.length;i+=3){a[i]-=dt*(2+(i%5)*.4);if(a[i]<0)a[i]=18;}snowP.geometry.attributes.position.needsUpdate=true;}if(Math.random()<dt*2.2)hearts(HX,3,2,1);}}
   else if(st===8){const an=t*1.15;groom.g.position.set(MX+Math.cos(an)*1.55,0,MZ+Math.sin(an)*1.55);bride.g.position.set(MX+Math.cos(an-1.2)*1.55,0,MZ+Math.sin(an-1.2)*1.55);groom.lock=bride.lock=true;groom.g.rotation.y=-an;bride.g.rotation.y=-(an-1.2);groom.walk=bride.walk=false;groom.dance=bride.dance=false;
-    const r=PJ&&PJ.c?clamp(V('family')/Math.max(1,PJ.c.wedding*S.share/100),0,1):0;Wd.paR=r;show(hPa,MX+3.3,MZ-.3,-.15);hPa.big=1+r*1.25;hPa.g.scale.setScalar(hPa.big);setMood(hPa,r>.55?'angry':r>.25?'sad':'');hPa.skinM.color.setRGB(1,1-r*.55,1-r*.65);hPa.steam.visible=r>.55;if(r>.55)hPa.g.position.x+=Math.sin(t*45)*.04*r;
+    const r=PJ&&PJ.c?clamp((PJ.c.famPay+Math.min(V('family'),PJ.c.need))/Math.max(1,PJ.c.own+PJ.c.famPay),0,1):0;Wd.paR=r;show(hPa,MX+3.3,MZ-.3,-.15);hPa.big=1+r*1.25;hPa.g.scale.setScalar(hPa.big);setMood(hPa,r>.55?'angry':r>.25?'sad':'');hPa.skinM.color.setRGB(1,1-r*.55,1-r*.65);hPa.steam.visible=r>.55;if(r>.55)hPa.g.position.x+=Math.sin(t*45)*.04*r;
     show(hMa,MX+4.9,MZ+1.2,-.3);show(pPa,MX-4.2,MZ+2.2,.6);show(pMa,MX-5.4,MZ+2.7,.6);}
   else if(st===9){const pl=PJ&&PJ.p,b=NPC.banker;if(H===groom){gT=[BANK-1.9,3.4];bT=[HOME+6.7,3.4];}else{bT=[BANK-1.9,3.4];gT=[HOME+6.7,3.4];}
     show(b,BANK+.8,3.4,-1.2);H.dance=!(pl&&pl.loan);if(pl&&pl.loan)hMood=pl.rejected||pl.emiPct>40?'sad':'';else hMood='cool';setMood(b,pl&&!pl.loan?'sad':'');
@@ -1106,7 +1129,7 @@ function quip(){
   const c=compute(S),p=plan(S,c),st=S.step;
   switch(st){
    case 0:return ['phupha','Phupha ji','Shaadi karni hai beta? Pehle hisaab dekh lo. Baad me mat kehna kisi ne bataya nahi.'];
-   case 1:return ['mummy','Mummy',S.share>=100?'Poora bill khud bharoge? Shabaash. Bas FD mat todna.':S.share<=30?'Sirf '+S.share+'%? Samdhi ji ko pata hai?':'Aadha-aadha theek hai. Dekhte hain samdhi ji kya kehte hain.'];
+   case 1:return ['mummy','Mummy',({self:'Poora bill khud bharoge? Shabaash. Bas FD mat todna.',duo:'Dono milke bharoge? Aajkal ke bachche samajhdaar hain.',fams:'Dono ghar aadha-aadha. Dekhte hain samdhi ji kya kehte hain.',trad:'Purana riwaaz. Samdhi ji se ek baar pooch lena.'})[S.paypre]||'Apna hi mix banaya hai. Theek hai, likh ke rakh lena.'];
    case 2:return ['phupha','Phupha ji','Beta, sapna bada hai, achhi baat hai. Par '+inr(S.income)+' ki kamai pe '+short(c.total)+' thoda bhaari padega. Thoda chhota karke dekhein?'];
      return ['phupha','Phupha ji',S.guests>=700?S.guests+' log? Aadhon ko toh main bhi nahi jaanta. Par bulana toh padega.':S.guests<=120?'Sirf '+S.guests+' log? Bua ko kaun samjhayega ki unka naam kyun kata?':S.guests+' log theek hai. Bas mujhe stage ke paas wali kursi chahiye.'];
    case 3:return ['halwai','Halwai',(S.nonveg?'Mutton kofta':'Malai kofta')+' aisa banega ki log lifafa double kar denge. Plate '+inr(c.plate)+' ki padegi.'];
@@ -1160,13 +1183,14 @@ function ins(){
   return '<aside class="ins"><b>Log aksar</b><span>'+I[0]+'</span><small>Source: '+I.slice(1).map(k=>'<a href="'+SRC[k][1]+'" target="_blank" rel="noopener">'+SRC[k][0]+' ↗</a>').join(' · ')+'</small></aside>';
 }
 const pickKeys=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
+function paygrid(){const c=compute(S);return '<div class="pay">'+Object.keys(BK).filter(k=>c.bk[k]>0).map(k=>'<label class="payrow" for="p-'+k+'"><span><b>'+BK[k]+'</b><small>'+short(c.bk[k])+'</small></span><select id="p-'+k+'" data-pay="'+k+'">'+Object.keys(PAYER).map(p=>'<option value="'+p+'"'+(S.pay[k]===p?' selected':'')+'>'+PAYER[p]+'</option>').join('')+'</select></label>').join('')+'</div>';}
 const STEP=[
 ()=>'<p class="eyebrow">60 second · 4 sawaal</p><h2>Shaadi ka bill, 60 second me</h2><p class="lead">Pehle andaza. Phir apne hisaab se badlo.</p>'+
   '<ul class="facts"><li><b>₹39.5 lakh</b>Average shaadi, 2025</li><li><b>79%</b>bachat se dete hain</li><li><b>10–24%</b>shaadi loan ka byaaj</li></ul>'+
   '<div class="nav"><button type="button" class="btn" data-act="fast">Shuru karo ▶</button></div><div class="nav"><button type="button" class="btn ghost" data-act="full" style="flex:1">Ya poora 10-level khel khelo</button></div>',
-()=>head('Tum kaun? Bill kaun bharega?')+
+()=>head('Tum kaun?')+
   cards('role',{groom:{n:'Dulha'},bride:{n:'Dulhan'}},{cls:'two',cost:false})+'<div class="gap"></div>'+
-  q('Shaadi ke bill me tumhara hissa',cards('share',{100:{n:'Sab hum'},70:{n:'70% hum'},50:{n:'Aadha-aadha'},30:{n:'30% hum'}},{cost:false}))+ins()+nav(),
+  q('Bill kaun bharega?',cards('paypre',S.paypre==='custom'?{...PAYPRE,custom:{n:'Apna mix',d:'Bill wale level pe chuna'}}:PAYPRE,{cost:false,desc:(v,it)=>it.d||''}))+ins()+nav(),
 ()=>head('Kitni badi shaadi?')+
   cards('tier',TIER,{desc:(v,it)=>it.d})+'<div class="gap"></div>'+
   slider('guests','Mehmaan',50,1500,25,'gu')+
@@ -1197,9 +1221,9 @@ const STEP=[
     slider('buffer','Achanak ke kharche',0,20,1,'pct'))+nav('Bill dikhao ▶'),
 ()=>head('Bill')+
   '<div data-r="reveal"></div><div data-r="levers"></div>'+
-  slider('family','Ghar wale kitna denge?',0,5000000,25000,'inr','Zyada maango, papa ko dekho.')+
+  q('Kaun kya bharega?',paygrid()+'<div data-r="paysum"></div>')+
   '<div data-r="assume"></div>'+
-  adv('gift','Maana hua badlo',q('Bill me tumhara hissa',cards('share',{100:{n:'Sab hum'},70:{n:'70% hum'},50:{n:'Aadha-aadha'},30:{n:'30% hum'}},{cost:false}))+q('Shagun aur tohfe',cards('gift',GIFT,{cost:false}))+(S.gift!=='none'?slider('lifafa','Ek lifafe ka average',101,5100,100,'lif'):'')+slider('buffer','Achanak ke kharche',0,20,1,'pct')+slider('goldRate','22K sone ka rate',8000,20000,100,'gr'))+
+  adv('gift','Maana hua badlo',slider('family','Ghar wale upar se cash denge?',0,5000000,25000,'inr','Tumhari jeb ka bojh ghatega.')+q('Shagun aur tohfe',cards('gift',GIFT,{cost:false}))+(S.gift!=='none'?slider('lifafa','Ek lifafe ka average',101,5100,100,'lif'):'')+slider('buffer','Achanak ke kharche',0,20,1,'pct')+slider('goldRate','22K sone ka rate',8000,20000,100,'gr'))+
   '<div class="q"><h3>Plan apne naam se save karna hai? (marzi hai)</h3><div class="txt"><label for="f-name">Naam<input id="f-name" data-k="name" data-t="1" autocomplete="name" value="'+esc(S.name)+'"></label><label for="f-phone">Phone<input id="f-phone" data-k="phone" data-t="1" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10 ank" value="'+esc(S.phone)+'"></label><label for="f-email">Email<input id="f-email" data-k="email" data-t="1" type="email" autocomplete="email" value="'+esc(S.email)+'"></label></div>'+
   '<label class="check" for="f-consent"><input type="checkbox" id="f-consent" data-c="consent"'+(S.consent?' checked':'')+'><span>Haan, is plan ke baare me mujhse phone ya email pe baat kar sakte ho. Phone aur email is phone me save nahi hote.</span></label><p class="err" id="err">'+esc(UI.err)+'</p></div>'+
   nav(REQUIRE_LEAD?'Save karke aage ▶':'Jeb dekho ▶'),
@@ -1223,7 +1247,7 @@ const STEP=[
   nav('Meri report dikhao ▶'),
 ()=>'<p class="eyebrow">Report card'+(S.name.trim()?' · '+esc(S.name.trim()):'')+'</p><div data-r="report"></div>'+
   '<div class="nav"><button type="button" class="btn" data-act="share">Share now ➤</button></div>'+(UI.shareImg?'<img class="shareimg" alt="Share karne wala report card" src="'+UI.shareImg+'"><textarea class="copybox" id="copybox" readonly>'+esc(summaryText()+'\n'+gameUrl())+'</textarea>':'')+
-  '<div data-r="assume2" style="margin-top:14px"></div><div data-r="north"></div><div class="q"><h3>Aage ke 10 saal</h3><div data-r="tiles2"></div><p class="rc-fun">Bachat pe byaaj nahi joda hai, isliye asli jama thoda zyada hoga. Ghate wale mahine aksar delivery ya school admission ke hote hain.</p></div>'+
+  '<div class="q" style="margin-top:14px"><h3>Kaun kya bharega</h3><div data-r="paysum"></div><ul class="fun" data-r="paylist"></ul></div><div data-r="assume2"></div><div data-r="north"></div><div class="q"><h3>Aage ke 10 saal</h3><div data-r="tiles2"></div><p class="rc-fun">Bachat pe byaaj nahi joda hai, isliye asli jama thoda zyada hoga. Ghate wale mahine aksar delivery ya school admission ke hote hain.</p></div>'+
   '<div class="q"><h3>Kist ka calendar</h3><ul class="legend"><li style="--c:var(--good)">Hara: jod rahe ho</li><li style="--c:var(--bad)">Laal: EMI kat rahi hai</li><li style="--c:#9c1410">Gehra laal: ghata</li><li style="--c:var(--info)">Neela: bada din</li></ul><div data-r="cal"></div><div class="mdet" data-r="mdet"></div></div>'+
   '<div class="q"><h3>Mazedaar hisaab</h3><ul class="fun" data-r="fun"></ul></div>'+
   adv('planb','Plan B: agar baat bigad gayi toh?',slider('divY','Shaadi ke kitne saal baad?',1,10,1,'yr')+'<div data-r="planb"></div>')+
@@ -1240,12 +1264,14 @@ const REG={
  reality(){const c=compute(S),p=plan(S,c);if(!p.rejected)return '';const msg=p.why==='amt'?'Bank is kamai pe '+short(p.maxLoan)+' tak deta hai. Chahiye '+short(p.loan)+'.':'EMI '+inr(p.emi)+' banti hai, kamai ka '+p.emiPct.toFixed(0)+'%. Bank aadhi kamai se zyada nahi deta.';
    return '<div class="note"><b>Budget se thoda bahar.</b> '+msg+'<button type="button" class="btn" data-act="sober">Budget me fit karo</button></div>';},
  gifts(){const c=compute(S);return S.gift==='none'?'<b>₹0 wapas.</b>':'<b>Lagbhag '+short(c.gifts)+' wapas aayega</b>, tumhare hisse se ghat gaya.';},
- reveal(){const c=compute(S);return '<p class="big">'+short(c.total*.9)+' – '+short(c.total*1.12)+'</p><p class="lead">Andaza hai, quotation nahi. Beech ka '+inr(c.total)+'. Tumhe bharna hai: <b style="color:var(--genda)">'+short(c.need)+'</b></p>';},
+ paysum(){const c=compute(S),t=Math.max(1,c.total),pc=x=>(x/t*100).toFixed(2)+'%';return '<div class="split" role="img" aria-label="Kaun kitna bharega"><i style="width:'+pc(c.own)+';background:var(--genda)"></i><i style="width:'+pc(c.famPay)+';background:var(--info)"></i><i style="width:'+pc(c.theirPay)+';background:var(--rani)"></i></div><ul class="legend"><li style="--c:var(--genda)">Meri jeb '+short(c.own)+'</li><li style="--c:var(--info)">Mere ghar wale '+short(c.famPay)+'</li><li style="--c:var(--rani)">Unki taraf '+short(c.theirPay)+'</li></ul>';},
+ paylist(){const c=compute(S);return Object.keys(BK).filter(k=>c.bk[k]>0).map(k=>'<li><span>'+BK[k]+' · '+short(c.bk[k])+'</span><b>'+PAYER[S.pay[k]]+'</b></li>').join('');},
+ reveal(){const c=compute(S);return '<p class="big">'+short(c.total*.9)+' – '+short(c.total*1.12)+'</p><p class="lead">Andaza hai, quotation nahi. Beech ka '+inr(c.total)+'. Tumhari jeb se: <b style="color:var(--genda)">'+short(c.need)+'</b></p>';},
  levers(){const base=compute(S).total,L=[['guests','50 mehmaan kam',{guests:Math.max(50,S.guests-50)}],S.daaru!=='none'?['daaru','Daaru hatao',{daaru:'none'}]:['gold','Sona aadha',{gold:Math.round(S.gold/2/5)*5}],['venue','Venue ek darja sasta',{venue:{resort:'banquet',banquet:'lawn',lawn:'hall',hall:'hall'}[S.venue]}]];
    const h=L.map(l=>{const d=base-compute({...S,...l[2]}).total;return d>500?'<button type="button" class="chip" data-lever="'+l[0]+'">'+l[1]+'<em style="color:var(--good)">−'+short(d)+'</em></button>':'';}).join('');return h?'<div class="q"><h3>Bill ghatana hai?</h3><div class="chips">'+h+'</div></div>':'';},
- assume(){const c=compute(S);return '<div class="note"><b>Humne ye maana</b><br>Tumhara hissa '+S.share+'% · Ghar wale '+short(V('family'))+' · Shagun '+short(c.gifts)+' wapas · Achanak fund '+S.buffer+'% · Sona '+inr(S.goldRate)+'/g</div>';},
- assume2(){const c=compute(S);return '<div class="note"><b>Humne ye maana</b><br>Hissa '+S.share+'% · Ghar wale '+short(V('family'))+' · Shagun '+short(c.gifts)+' · Har mahine bachat '+short(V('msave'))+' · Partner '+(S.spEarns?short(V('spIncome'))+' / mahina':'nahi kamate')+' · Bachcha '+(S.kid>0?S.kid+' saal baad':'plan nahi')+'<button type="button" class="btn ghost" data-act="tune" style="font-size:14.5px">Har cheez khud chuno (10 level)</button></div>';},
- plan(){const c=compute(S),p=plan(S,c),n=c.need,a=Math.min(n,S.savings),b=Math.min(n-a,p.future),f=Math.min(n-a-b,V('family')),l=Math.max(0,n-a-b-f),pc=x=>(x/n*100).toFixed(2)+'%';
+ assume(){const c=compute(S);return '<div class="note"><b>Humne ye maana</b><br>'+(V('family')?'Ghar wale upar se '+short(V('family'))+' · ':'')+'Shagun '+short(c.gifts)+' wapas · Achanak fund '+S.buffer+'% · Sona '+inr(S.goldRate)+'/g</div>';},
+ assume2(){const c=compute(S);return '<div class="note"><b>Humne ye maana</b><br>'+(V('family')?'Ghar wale upar se '+short(V('family'))+' · ':'')+'Shagun '+short(c.gifts)+' · Har mahine bachat '+short(V('msave'))+' · Partner '+(S.spEarns?short(V('spIncome'))+' / mahina':'nahi kamate')+' · Bachcha '+(S.kid>0?S.kid+' saal baad':'plan nahi')+'<button type="button" class="btn ghost" data-act="tune" style="font-size:14.5px">Har cheez khud chuno (10 level)</button></div>';},
+ plan(){const c=compute(S),p=plan(S,c),n=c.need,a=Math.min(n,S.savings),b=Math.min(n-a,p.future),f=Math.min(n-a-b,V('family')),l=Math.max(0,n-a-b-f),pc=x=>(n?x/n*100:0).toFixed(2)+'%';
    return '<div class="split" role="img" aria-label="Paisa kahan se aayega"><i style="width:'+pc(a)+';background:var(--good)"></i><i style="width:'+pc(b)+';background:#8ee6b4"></i><i style="width:'+pc(f)+';background:var(--info)"></i><i style="width:'+pc(l)+';background:var(--bad)"></i></div>'+
    '<ul class="legend"><li style="--c:var(--good)">Bachat '+short(a)+'</li><li style="--c:#8ee6b4">Shaadi tak aur jodoge '+short(b)+'</li><li style="--c:var(--info)">Ghar wale '+short(f)+'</li><li style="--c:var(--bad)">Loan '+short(p.loan)+'</li></ul>'+
    '<div class="tiles">'+tile('Tumhe chahiye',short(n))+(p.loan?tile('Loan',short(p.loan),'bad')+tile('EMI × '+p.n+' mahine',inr(p.emi),p.emiPct>35?'bad':''):tile('Loan','₹0','good')+tile('Bachega',short(-p.gap),'good'))+'</div>';},
@@ -1253,7 +1279,7 @@ const REG={
    return '<div class="note"><b>Bina loan ke:</b> har mahine <b>'+inr(p.needMonthly)+'</b> jodo'+(isFinite(p.delay)&&p.delay<=60?', ya shaadi <b>'+p.delay+' mahine</b> aage karo.':'.')+'</div>';},
  tiles(){const P=PJ=project(S),p=P.p;return '<div class="tiles">'+tile('Shaadi ka poora bill',short(P.c.total))+tile('Tumhari jeb se',short(P.c.need),'info')+(p.loan?tile('Laal mahine (EMI)',P.red,'bad')+tile('Kist khatam',P.loanEnd,'info'):tile('Loan','₹0','good'))+(P.def?tile('Ghate wale mahine',P.def,'bad'):'')+tile('Shaadi ke 10 saal baad jama',short(P.finalBal),P.finalBal<0?'bad':'good')+'</div>';},
  report(){const G=grades(),c=G.P.c,p=G.P.p;return '<div class="badge"><small>Tumhara khitaab</small><b>'+G.title+'</b><span>'+G.why+'</span></div>'+
-   '<div class="rc-sum"><div><small>Shaadi ka poora bill</small><b>'+short(c.total)+'</b></div><div><small>Tumhe dena hai</small><b>'+short(c.need)+'</b></div><div><small>Loan</small><b class="'+(p.loan?'bad':'good')+'">'+(p.loan?short(p.loan):'Zero')+'</b></div></div>'+
+   '<div class="rc-sum"><div><small>Shaadi ka poora bill</small><b>'+short(c.total)+'</b></div><div><small>Tumhari jeb se</small><b>'+short(c.need)+'</b></div><div><small>Loan</small><b class="'+(p.loan?'bad':'good')+'">'+(p.loan?short(p.loan):'Zero')+'</b></div></div>'+
    '<ul class="rc-rows">'+G.rows.map(r=>'<li><span class="rc-l">'+r[0]+'</span><b style="--g:'+r[2]+'">'+r[1]+'</b><span class="rc-n">'+r[3]+'</span></li>').join('')+'</ul><p class="rc-fun">'+G.fun+'</p>';},
  tiles2(){const P=PJ=project(S),p=P.p;return '<div class="tiles">'+(p.loan?tile('Kist khatam',P.loanEnd,'info')+tile('EMI wale mahine',P.red,'bad'):tile('EMI wale mahine','0','good'))+tile('Ghate wale mahine',P.def,P.def?'bad':'good')+tile('Shaadi ke 10 saal baad jama',short(P.finalBal),P.finalBal<0?'bad':'good')+'</div>';},
  verdict(){const P=PJ||project(S);return P.p.loan?'Shaadi '+short(P.c.need)+' ki. Kist '+P.loanEnd+' tak.':'Shaadi '+short(P.c.need)+' ki. Ek rupaya loan nahi.';},
@@ -1273,18 +1299,19 @@ const REG={
 const TIERAVG={t1:1.1,t2:.75,t3:.5};
 function grades(){
   const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,who=S.role==='groom'?'Dulha':'Dulhan',G='#3fd47f',B='#58a6ff',Y='#ffb627',R='#ff5a52';
-  const m=c.need/S.income,left=Math.max(0,p.funds-c.need),em=left/Math.max(1,V('living')),fs=Math.min(V('family'),c.need)/Math.max(1,c.need),show=c.total/(NATIONAL_AVG*TIERAVG[S.tier]);
+  const m=c.need/S.income,left=Math.max(0,p.funds-c.need),em=left/Math.max(1,V('living')),fs=(c.famPay+Math.min(V('family'),c.need))/Math.max(1,c.own+c.famPay),ts=c.theirPay/Math.max(1,c.total),show=c.total/(NATIONAL_AVG*TIERAVG[S.tier]);
   const rows=[
-    ['Jeb pe bojh',m<=6?'Halka':m<=12?'Theek':m<=24?'Bhaari':'Bahut bhaari',m<=6?G:m<=12?B:m<=24?Y:R,'Tumhari '+m.toFixed(0)+' mahine ki kamai ke barabar'],
+    ['Jeb pe bojh',m<=6?'Halka':m<=12?'Theek':m<=24?'Bhaari':'Bahut bhaari',m<=6?G:m<=12?B:m<=24?Y:R,c.need<1000?'Tumhari jeb se kuch nahi ja raha':'Tumhari '+m.toFixed(0)+' mahine ki kamai ke barabar'],
     ['Karza',p.rejected?'Bank mana karega':!p.loan?'Zero':p.emiPct<=15?'Halka':p.emiPct<=30?'Theek':'Tight',p.rejected?R:!p.loan||p.emiPct<=15?G:p.emiPct<=30?B:Y,p.loan?'EMI '+inr(p.emi)+', kamai ka '+p.emiPct.toFixed(0)+'%, '+p.n+' mahine tak':'Ek rupaya udhaar nahi'],
     ['Shaadi ke baad bachat',p.loan||em<=.5?'Khaali':em>=6?'Mazboot':em>=3?'Theek':'Patli',p.loan||em<=.5?R:em>=6?G:em>=3?B:Y,p.loan?'Saari bachat lag gayi, upar se loan':left>0?short(left)+' bachega: '+em.toFixed(1)+' mahine ka ghar-kharcha':'Shaadi ke agle din khaata khaali'],
-    ['Ghar walon pe bojh',fs<=0?'Zero':fs<=.3?'Halka':fs<=.6?'Aadha':'Bhaari',fs<=.3?G:fs<=.6?Y:R,fs<=0?'Poora apne dum pe':'Tumhare hisse ka '+(fs*100).toFixed(0)+'% mummy-papa de rahe hain'],
+    ['Ghar walon pe bojh',fs<=0?'Zero':fs<=.3?'Halka':fs<=.6?'Aadha':'Bhaari',fs<=.3?G:fs<=.6?Y:R,fs<=0?'Poora apne dum pe':'Tumhari taraf ka '+(fs*100).toFixed(0)+'% mummy-papa de rahe hain'],
     ['Dikhawa',show>=1.6?'Shahi':show>=1.1?'Dhoom-dhaam':show>=.6?'Aam':'Saada','#c084fc','Aise sheher ki average shaadi ka '+(show*100).toFixed(0)+'%']];
   let title,why;
   if(p.rejected){title='Sapno ka Saudagar';why='Itna loan bank dega nahi. Plan chhota karna padega.';}
   else if(p.loan&&p.emiPct>30){title='EMI ka Sipahi';why='EMI kamai ka '+p.emiPct.toFixed(0)+'% le jayegi. '+S.tenure+' saal tight chalega.';}
   else if(p.loan&&p.emiPct>15){title='Kist-daar '+who;why='Loan sambhal jayega, par '+S.tenure+' saal kist chalegi.';}
   else if(p.loan){title='Thoda Udhaar, Thoda Pyaar';why='Chhota loan hai, aaram se chuk jayega.';}
+  else if(ts>=.7){title=S.role==='groom'?'Sasural ka Ladla':'Sasural ki Laadli';why='Loan zero. Bill ka '+(ts*100).toFixed(0)+'% unki taraf se aa raha hai.';}
   else if(fs>=.5){title=S.role==='groom'?'Papa ka Ladla':'Papa ki Pari';why='Loan zero, par aadhe se zyada paisa ghar wale de rahe hain.';}
   else if(em<3){title='Jeb Khaali, Dil Bhara';why='Loan nahi liya, par shaadi ke baad bachat lagbhag khatam.';}
   else if(m<=6&&show>=1.1){title='Asli Raees';why='Badi shaadi, phir bhi '+m.toFixed(0)+' mahine ki kamai me nipat gayi.';}
@@ -1323,7 +1350,7 @@ async function share(){
   render();
   try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Caption copy ho gaya. Image save karke Instagram pe daalo.');}catch(e){toast('Image ko daba ke save karo, phir Instagram pe daalo.');const cb=$('#copybox');cb&&cb.select();}
 }
-function summaryText(){const P=PJ||project(S),c=P.c,p=P.p;return 'Meri shaadi ka hisaab (Wedding Cost Simulator)\n'+TIER[S.tier].n+' · '+S.guests+' mehmaan · '+STYLE[S.style].n+'\nPoora bill: '+inr(c.total)+'\nMera hissa: '+inr(c.need)+'\n'+(p.loan?'Loan: '+inr(p.loan)+' · EMI '+inr(p.emi)+' × '+p.n+' mahine · kist '+P.loanEnd+' tak':'Loan: zero')+'\nBina loan ke liye har mahine jodna hoga: '+inr(p.needMonthly)+'\nHar mehmaan pe: '+inr(c.total/S.guests)+'\nMaana hai: mera hissa '+S.share+'%, ghar wale '+short(V('family'))+', shagun '+short(c.gifts)+'. Ye andaza hai, quotation nahi.';}
+function summaryText(){const P=PJ||project(S),c=P.c,p=P.p;return 'Meri shaadi ka hisaab (Wedding Cost Simulator)\n'+TIER[S.tier].n+' · '+S.guests+' mehmaan · '+STYLE[S.style].n+'\nPoora bill: '+inr(c.total)+'\nMeri jeb se: '+inr(c.need)+'\n'+(p.loan?'Loan: '+inr(p.loan)+' · EMI '+inr(p.emi)+' × '+p.n+' mahine · kist '+P.loanEnd+' tak':'Loan: zero')+'\nBina loan ke liye har mahine jodna hoga: '+inr(p.needMonthly)+'\nHar mehmaan pe: '+inr(c.total/S.guests)+'\n\nKaun kya bharega:\n'+Object.keys(BK).filter(k=>c.bk[k]>0).map(k=>'• '+BK[k]+' ('+short(c.bk[k])+'): '+PAYL[S.pay[k]]).join('\n')+'\nMeri jeb '+short(c.own)+' · Mere ghar wale '+short(c.famPay)+' · Unki taraf '+short(c.theirPay)+(c.gifts?'\nShagun '+short(c.gifts)+' wapas maana hai.':'')+'\nYe andaza hai, quotation nahi.';}
 
 /* ---------- render ---------- */
 const panel=$('#panel');
@@ -1345,10 +1372,10 @@ function live(first){
   const ct=counted(c);
   let h=c.lines.map(l=>'<li class="'+(l[0]<=S.max?'':'est')+'"><span>'+l[1]+'</span><span>'+short(l[2])+'</span></li>').join('');
   h+='<li class="sum"><span>Poora bill'+(S.max<7?' (andaza)':'')+'</span><span>'+inr(c.total)+'</span></li>';
-  if(S.max>=8)h+=(c.gifts?'<li class="grn"><span>Shagun / tohfe mile</span><span>−'+short(c.gifts)+'</span></li>':'')+'<li class="me"><span>Tumhe bharna hai ('+S.share+'% hissa)</span><span>'+inr(c.need)+'</span></li>';
+  if(S.max>=8)h+=(c.theirPay?'<li class="grn"><span>Unki taraf</span><span>−'+short(c.theirPay)+'</span></li>':'')+(c.famPay?'<li class="grn"><span>Mere ghar wale</span><span>−'+short(c.famPay)+'</span></li>':'')+(c.gifts?'<li class="grn"><span>Shagun / tohfe mile</span><span>−'+short(c.gifts)+'</span></li>':'')+'<li class="me"><span>Tumhari jeb se</span><span>'+inr(c.need)+'</span></li>';
   if(S.max>=9)h+='<li class="grn"><span>Jeb + ghar wale</span><span>'+inr(Math.min(c.need,p.funds))+'</span></li>'+(p.loan?'<li class="red"><span>Loan</span><span>'+inr(p.loan)+'</span></li><li class="red"><span>EMI × '+p.n+'</span><span>'+inr(p.emi)+'</span></li>':'');
   $('#bill').innerHTML=h;$('#billHint').textContent=S.max<2?'namoona':S.max<7?'ab tak '+short(ct):'';
-  $('#hudSub').textContent=S.max>=9&&p.loan?'EMI '+inr(p.emi)+' × '+p.n:S.max>=8?'Tumhara hissa '+short(c.need):S.max>=2?'Andaza '+short(c.total):'';
+  $('#hudSub').textContent=S.max>=9&&p.loan?'EMI '+inr(p.emi)+' × '+p.n:S.max>=8?'Tumhari jeb se '+short(c.need):S.max>=2?'Andaza '+short(c.total):'';
   // coins
   const diff=ct-lastCount;
   if(!first&&Math.abs(diff)>=1000){const n=clamp(Math.round(Math.log10(Math.abs(diff)/2000+1)*5),1,16);coinsFly(n,diff>0);const dl=$('#delta');dl.textContent=(diff>0?'+':'−')+short(Math.abs(diff));dl.className='delta '+(diff>0?'up':'dn');void dl.offsetWidth;dl.classList.add('go');const hud=$('#hud');hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');}
@@ -1412,7 +1439,7 @@ const parse=v=>v==='true'?true:v==='false'?false:(v!==''&&!isNaN(v))?Number(v):v
 panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;audio();
   if(b.dataset.lock){toast('Ye raasta band hai. Kanoon ke haath lambe hote hain.');SFX.sad();return;}
-  if(b.dataset.set){const k=b.dataset.set,v=parse(b.dataset.val);const old=S[k];if(k==='style'){const pz=STYLE[v].p;for(const kk in pz)if(!S.tch[kk])S[kk]=pz[kk];}else if(k in STYLE.classic.p)S.tch[k]=1;S[k]=v;SFX.click();render();say(...quip());if(S.step===3)dropFood();if(old!==v)stageChange(k,old);stageReplay(S.step);achieve();save();return;}
+  if(b.dataset.set){const k=b.dataset.set,v=parse(b.dataset.val);const old=S[k];if(k==='style'){const pz=STYLE[v].p;for(const kk in pz)if(!S.tch[kk])S[kk]=pz[kk];}else if(k in STYLE.classic.p)S.tch[k]=1;S[k]=v;if(k==='paypre'||k==='role')fixPay();SFX.click();render();say(...quip());if(S.step===3)dropFood();if(old!==v)stageChange(k,old);stageReplay(S.step);achieve();save();return;}
   if(b.dataset.tog){S[b.dataset.tog]=!S[b.dataset.tog];if(b.dataset.tog in STYLE.classic.p)S.tch[b.dataset.tog]=1;SFX.click();render();if(S.step===3)dropFood();stageReplay(S.step);achieve();save();return;}
   if(b.dataset.cell){UI.sel=+b.dataset.cell;$$('[data-r=cal],[data-r=mdet]',panel).forEach(el=>el.innerHTML=REG[el.dataset.r]());return;}
   if(b.dataset.act==='share'){share();return;}
@@ -1420,7 +1447,7 @@ panel.addEventListener('click',e=>{
   if(b.dataset.act==='fast'||b.dataset.act==='full'){S.fast=b.dataset.act==='fast';S.step=1;enter();return;}
   if(b.dataset.act==='tune'){S.fast=false;S.step=3;enter();return;}
   if(b.dataset.act==='sober'){sober();return;}
-  if(b.dataset.act==='reset'){prevStep=-1;UI.force=false;const snd=S.sound;S={...D,sound:snd,tch:{}};UI.shareImg='';lastCount=0;shown=0;stageReset();enter();return;}
+  if(b.dataset.act==='reset'){prevStep=-1;UI.force=false;const snd=S.sound;S={...D,sound:snd,tch:{}};fixPay();UI.shareImg='';lastCount=0;shown=0;stageReset();enter();return;}
   if(b.dataset.go==='back'){S.step=prevOf(S.step);enter();return;}
   if(b.dataset.go==='next'){
     if(S.step===8){if(!validLead()){$('#err').textContent=UI.err;SFX.sad();return;}sendLead('lead');}
@@ -1430,6 +1457,7 @@ panel.addEventListener('click',e=>{
 });
 panel.addEventListener('input',e=>{
   const el=e.target;
+  if(el.dataset.pay){S.pay={...S.pay,[el.dataset.pay]:el.value};S.paypre='custom';audio();SFX.click();live();say(...quip());save();return;}
   if(el.dataset.c){S[el.dataset.c]=el.checked;save();return;}
   const k=el.dataset.k;if(!k)return;
   if(el.dataset.t){S[k]=k==='phone'?el.value.replace(/\D/g,'').slice(0,10):el.value;if(k==='phone'&&el.value!==S[k])el.value=S[k];save();return;}
