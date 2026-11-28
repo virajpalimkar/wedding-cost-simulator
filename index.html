@@ -66,9 +66,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .badge{background:linear-gradient(135deg,var(--rani),#b5179e);border:3px solid #fff;border-radius:10px;padding:10px 14px;margin:0 0 12px;box-shadow:0 5px 0 var(--dark);transform:rotate(-1.2deg)}
 .badge small{display:block;font:600 12px var(--f-d);letter-spacing:.12em;text-transform:uppercase;color:#ffe6f1}
 .badge b{font:800 clamp(24px,3.6vw,34px)/1.05 var(--f-d);color:#fff}
-.grades{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
-.grades li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--dark);border-radius:6px;padding:6px 10px;font:600 14px var(--f-d)}
-.grades b{font:800 18px var(--f-d);min-width:2.1em;text-align:center;border-radius:5px;padding:0 5px;color:#12081f;background:var(--g)}
+.badge span{display:block;font:600 14px/1.3 var(--f-b);color:#ffe6f1;margin-top:3px}
+.rc-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.rc-sum div{background:var(--dark);border-radius:8px;padding:8px 10px;min-width:0}
+.rc-sum small{display:block;font-size:12px;color:var(--muted);line-height:1.2}
+.rc-sum b{font:800 clamp(18px,2.4vw,24px) var(--f-d);font-variant-numeric:tabular-nums}
+.rc-sum b.bad{color:var(--bad)} .rc-sum b.good{color:var(--good)}
+.rc-rows{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.rc-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--dark);border-radius:8px;padding:8px 12px}
+.rc-l{font:700 15.5px var(--f-d)}
+.rc-rows b{font:800 14px var(--f-d);border-radius:999px;padding:1px 12px;color:#12081f;background:var(--g);white-space:nowrap}
+.rc-n{grid-column:1/-1;font-size:13.5px;color:var(--muted);line-height:1.3}
+.rc-fun{font-size:13.5px;color:var(--muted);margin:0 0 12px}
 .shareimg{display:block;width:100%;max-width:340px;border:3px solid var(--line);border-radius:8px;margin:10px auto}
 .dlg{display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:3px solid var(--line);background:var(--dark);min-height:58px}
 .dlg canvas{width:40px;height:40px;border:2px solid var(--line);border-radius:4px;flex:none;background:#3a2a6b}
@@ -257,13 +266,13 @@ const LEVELS=['Start','Hero','Size','Khana','Daaru','Tashan','Kapde-Gehne','Hone
 const D={step:0,max:0,role:'groom',income:80000,savings:300000,months:12,tier:'t1',guests:300,style:'classic',
  nonveg:false,fx_live:false,fx_dessert:false,fx_welcome:false,daaru:'none',dsrc:'theka',drinkers:40,dall:false,
  goldRate:12500,honey:'none',hnights:5,hlevel:'comfy',rnights:2,buses:1,buffer:7,
- share:50,family:300000,gift:'lifafa',lifafa:1100,name:'',phone:'',email:'',consent:true,
+ share:50,family:null,gift:'lifafa',lifafa:1100,name:'',phone:'',email:'',consent:true,
  msave:null,rate:13,tenure:3,spEarns:true,spIncome:null,hike:8,spHike:8,living:null,inlaw:60000,relWed:3,relWedCost:15000,trips:80000,kid:3,school:'mid',divY:5,sound:true,
  ...STYLE.classic.p};
 let S={...D};
 try{const j=JSON.parse(localStorage.getItem('wcs1')||'null'); if(j&&typeof j==='object') S={...D,...j};}catch(e){}
 const save=()=>{try{localStorage.setItem('wcs1',JSON.stringify(S));}catch(e){}};
-const DER={msave:s=>Math.round(s.income*.3/1000)*1000, spIncome:s=>Math.round(s.income*.7/1000)*1000, living:s=>Math.max(10000,Math.round((s.income-V('msave',s))*1.4/1000)*1000)};
+const DER={family:s=>Math.round(compute(s).need*.2/25000)*25000,msave:s=>Math.round(s.income*.3/1000)*1000, spIncome:s=>Math.round(s.income*.7/1000)*1000, living:s=>Math.max(10000,Math.round((s.income-V('msave',s))*1.4/1000)*1000)};
 function V(k,s=S){return (DER[k]&&s[k]==null)?DER[k](s):s[k];}
 
 /* ---------- format ---------- */
@@ -290,26 +299,27 @@ function compute(s){
   let ent=0; for(const k in ENT) if(s[k]) ent+=ENT[k][1]*(k==='e_celeb'?1:T.m);
   const photo=PHOTO[s.photo].p*T.pm*(1+.12*extra)+PRE[s.preshoot].p*(s.preshoot==='dest'?1:T.pm);
   const outfit=(OUTFIT[s.outfit].p+MAKEUP[s.makeup].p)*T.soft;
-  const gold=s.gold*s.goldRate, hh=g/2.5;
+  const gold=s.gold*s.goldRate*1.12*1.03, hh=g/2.5;   // 12% making charge + 3% GST on jewellery
   const guestc=INVITE[s.invite].f(hh)+s.rooms*s.rnights*4500*T.m+s.buses*18000+RET[s.retgift].p*hh;
   const rel=REL[s.relgift].p*T.soft+25000*T.m;
   const planner=s.planner?.08*(rent+tent+food+decor+ent):0;
-  const sub=rent+tent+food+daaru+decor+ent+photo+outfit+gold+guestc+rel+planner;
+  const tax=(.18*(rent+tent+decor+ent+photo+planner)+.05*food)*{t1:1,t2:.7,t3:.4}[s.tier];   // smaller towns: fewer vendors bill GST
+  const sub=rent+tent+food+daaru+decor+ent+photo+outfit+gold+guestc+rel+planner+tax;
   const buffer=sub*s.buffer/100, wedding=sub+buffer;
   const hm=HONEY[s.honey], honey=hm.p?hm.p*(.4+.6*s.hnights/hm.nt)*HLV[s.hlevel].m:0;
   const lines=[[2,'Venue ka kiraya',rent],[2,'Tent, kursi, generator',tent],[3,'Khana ('+Math.round(plates)+' plate)',food],[4,'Daaru + bar',daaru],
-    [5,'Sajawat',decor],[5,'Naach-gaana, band-baaja',ent],[5,'Photo-video',photo],[6,'Kapde + makeup',outfit],[6,'Sona ('+s.gold+' g)',gold],
-    [7,'Mehmaan-nawazi',guestc],[7,'Rishtedaari + pandit ji',rel],[7,'Planner ki fees',planner],[7,'Phupha ji naraz fund ('+s.buffer+'%)',buffer],[7,'Honeymoon'+(hm.p?' · '+hm.n:''),honey]].filter(l=>l[2]>0);
+    [5,'Sajawat',decor],[5,'Naach-gaana, band-baaja',ent],[5,'Photo-video',photo],[6,'Kapde + makeup',outfit],[6,'Sona ('+s.gold+' g, making + GST)',gold],
+    [7,'Mehmaan-nawazi',guestc],[7,'Rishtedaari + pandit ji',rel],[7,'Planner ki fees',planner],[7,'GST (venue, sajawat, photo 18%; khana 5%)',tax],[7,'Phupha ji naraz fund ('+s.buffer+'%)',buffer],[7,'Honeymoon'+(hm.p?' · '+hm.n:''),honey]].filter(l=>l[2]>0);
   const gm=GIFT[s.gift]||GIFT.none,gifts=gm.p?s.lifafa*T.soft*hh*s.share/100+gm.f*T.soft:0;
   const total=wedding+honey, need=Math.max(0,wedding*s.share/100+honey-gifts);
   return {lines,total,wedding,honey,need,gifts,hh,plate,plates,heads,daaru,gold,food};
 }
 function plan(s,c=compute(s)){
-  const ms=V('msave',s), future=ms*s.months, funds=s.savings+s.family+future, gap=c.need-funds;
+  const ms=V('msave',s), future=ms*s.months, fam=V('family',s), funds=s.savings+fam+future, gap=c.need-funds;
   const loan=gap>0?Math.ceil(gap*1.02/1000)*1000:0, n=s.tenure*12, r=s.rate/1200;
   const emi=loan?loan*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):0, interest=emi*n-loan;
-  const base=c.need-s.savings-s.family,maxLoan=s.income*24;
-  return {ms,future,funds,gap,loan,n,emi,interest,maxLoan,rejected:loan>maxLoan,short:Math.max(0,loan-maxLoan),needMonthly:Math.max(0,base/s.months),delay:ms>0?Math.max(0,Math.ceil(base/ms)-s.months):Infinity,emiPct:emi/s.income*100};
+  const base=c.need-s.savings-fam,maxLoan=s.income*24,emiCap=s.income*.5,why=loan>maxLoan?'amt':emi>emiCap?'emi':'';
+  return {ms,future,funds,gap,loan,n,emi,interest,maxLoan,emiCap,why,rejected:!!why,short:Math.max(0,loan-maxLoan),needMonthly:Math.max(0,base/s.months),delay:ms>0?Math.max(0,Math.ceil(base/ms)-s.months):Infinity,emiPct:emi/s.income*100};
 }
 function project(s){
   const c=compute(s),p=plan(s,c),out=[],N=s.months+120,kidK=s.kid>0?s.kid*12:-1,K=KIDCOST[s.tier],fee=SCHOOL[s.school].p[s.tier];
@@ -318,7 +328,7 @@ function project(s){
     const k=i-s.months,yr=Math.floor(i/12),mm=NOW.getMonth()+i,d={i,k,y:NOW.getFullYear()+Math.floor(mm/12),m:mm%12,emi:0,icon:''};
     const inc=s.income*Math.pow(1+s.hike/100,yr);
     if(k<0){d.inc=inc;d.net=p.ms;d.out=inc-p.ms;d.type='g';d.note='Shaadi ke liye jod rahe ho';bal+=p.ms;}
-    else if(k===0){d.inc=inc;d.out=c.need;d.net=-c.need;d.type='b';d.icon='♥';d.note='Shaadi! '+short(c.need)+' gaya'+(p.loan?', '+short(p.loan)+' ka loan chadha':'');bal=Math.max(0,bal+s.family-c.need);}
+    else if(k===0){d.inc=inc;d.out=c.need;d.net=-c.need;d.type='b';d.icon='♥';d.note='Shaadi! '+short(c.need)+' gaya'+(p.loan?', '+short(p.loan)+' ka loan chadha':'');bal=Math.max(0,bal+V('family',s)-c.need);}
     else{
       const sp=s.spEarns?V('spIncome',s)*Math.pow(1+s.spHike/100,yr):0,infl=Math.pow(1.06,Math.floor(k/12));
       const living=V('living',s)*infl,social=(s.inlaw+s.relWed*s.relWedCost+s.trips)/12*infl,emi=(p.loan&&k<=p.n)?p.emi:0;
@@ -738,7 +748,7 @@ function props(sc,t,acts){
     if(!RM){cx.globalAlpha=.13;poly([dx+8,58,dx+8+Math.sin(t*1.5)*60-14,GY+30,dx+8+Math.sin(t*1.5)*60+14,GY+30],['#ff4d97','#58a6ff','#3fd47f'][Math.floor(t*2)%3]);cx.globalAlpha=1;}}});
   if(st>=5&&S.photo!=='none'){const p=NPC.photo;p.x=m-34;p.y=120;acts.push({y:120,d:()=>person(p,t,sc)});}
   if(st>=6){const p=NPC.pandit;p.x=m+18;p.y=109;acts.push({y:109,d:()=>person(p,t,sc)});}
-  if(st===8&&PJ&&PJ.c){const pa=NPC.pa,r=clamp(S.family/Math.max(1,PJ.c.wedding*S.share/100),0,1);Wd.paR=r;pa.x=m+40;pa.y=123;pa.flip=true;pa.big=1+r*1.3;pa.mood=r>.55?'angry':r>.25?'sad':'';pa.face=r>.25?'rgb(255,'+Math.round(255-r*150)+','+Math.round(255-r*170)+')':null;pa.shake2=r>.55?r*.8:0;acts.push({y:123,d:()=>person(pa,t,sc)});}
+  if(st===8&&PJ&&PJ.c){const pa=NPC.pa,r=clamp(V('family')/Math.max(1,PJ.c.wedding*S.share/100),0,1);Wd.paR=r;pa.x=m+40;pa.y=123;pa.flip=true;pa.big=1+r*1.3;pa.mood=r>.55?'angry':r>.25?'sad':'';pa.face=r>.25?'rgb(255,'+Math.round(255-r*150)+','+Math.round(255-r*170)+')':null;pa.shake2=r>.55?r*.8:0;acts.push({y:123,d:()=>person(pa,t,sc)});}
   acts.push({y:st===8?113:108,d:()=>{R(m-3,st===8?111:104,6,2,'#5b3a26');if(sc.sky!=='day'){const f=Math.floor(t*9)%3;poly([m-2.2,st===8?111:104,m,(st===8?111:104)-5-f,m+2.2,st===8?111:104],'#ff8c1a');poly([m-1,st===8?111:104,m,(st===8?111:104)-2.6-f*.5,m+1,st===8?111:104],'#ffe066');}}});
   if(st===6&&bride.walk){const b1=NPC.bro1,b2=NPC.bro2;b1.x=bride.x-10;b2.x=bride.x+10;b1.y=b2.y=bride.y-1;b1.walk=b2.walk=true;
     acts.push({y:bride.y-1,d:()=>{person(b1,t,sc);person(b2,t,sc);const cy=bride.y-31;ln([bride.x-11,cy,bride.x,cy+2.5,bride.x+11,cy],'#e23b4e',1.6);for(let i=-4;i<=4;i++)dot(bride.x+i*2.4,cy+2.2-Math.abs(i)*.5+1.4,.8,i%2?'#ffcf40':'#ff8c1a');}});}
@@ -881,7 +891,7 @@ function quip(){
    case 6:return ['mummy','Mummy',S.gold<20?'Itna kam sona? Log kya kahenge? Kam se kam ek haar toh banta hai.':trim((S.gold/11.66).toFixed(1))+' tola! Locker ka kiraya bhi jod lena, '+short(c.gold)+' ka maal hai.'];
    case 7:return ['phupha','Phupha ji',S.honey==='none'?'Honeymoon nahi? Hamare zamane me toh Vaishno Devi jaate the. Wahi chale jao.':HONEY[S.honey].n+'? Hamare zamane me Vaishno Devi jaate the. Khair, photo bhejna.'];
    case 8:return ['pandit','Pandit ji','Shubh muhurat nikal aaya. Ab dakshina dekh lo: poora bill '+short(c.total)+'.'];
-   case 9:if(p.rejected)return ['bank','Bank manager','Is salary pe hum '+short(p.maxLoan)+' tak de sakte hain. Plan thoda chhota kar lijiye, phir zaroor baat karte hain.'];
+   case 9:if(p.rejected)return ['bank','Bank manager',p.why==='emi'?'EMI aapki aadhi kamai se zyada ban rahi hai. Loan lamba kijiye ya rakam ghataiye, phir baat karte hain.':'Is salary pe hum '+short(p.maxLoan)+' tak de sakte hain. Plan thoda chhota kar lijiye, phir zaroor baat karte hain.'];
      return ['bank','Bank manager',p.loan?'Loan chahiye? Bas yahan, yahan aur yahan sign kar dijiye. EMI sirf '+inr(p.emi)+'.':'Aapko loan nahi chahiye? Kamaal hai. Credit card toh le lijiye.'];
    case 10:return ['mummy','Mummy',S.kid>0?'Shaadi ho gayi. Ab khushkhabri kab suna rahe ho? '+S.kid+' saal? Itna late?':'Bachcha nahi? Dekhte hain do saal baad kya kehte ho.'];
    default:return ['phupha','Phupha ji',p.loan?'Toh '+S.tenure+' saal tak reception ki kist bharoge. Khana achha tha, par itna bhi nahi.':'Bina loan ke shaadi! Beta tu toh mujhse bhi samajhdaar nikla.'];
@@ -973,7 +983,7 @@ const STEP=[
   '<div data-r="tiles"></div>'+nav('Meri report dikhao ▶'),
 ()=>'<p class="eyebrow">Report card'+(S.name.trim()?' · '+esc(S.name.trim()):'')+'</p><div data-r="report"></div>'+
   '<div class="nav"><button type="button" class="btn" data-act="share">Share now ➤</button></div>'+(UI.shareImg?'<img class="shareimg" alt="Share karne wala report card" src="'+UI.shareImg+'"><textarea class="copybox" id="copybox" readonly>'+esc(summaryText()+'\n'+gameUrl())+'</textarea>':'')+
-  '<h2 data-r="verdict" style="margin-top:16px"></h2><p class="lead" data-r="verdict2"></p><div data-r="tiles"></div>'+
+  '<div data-r="north" style="margin-top:14px"></div><div class="q"><h3>Aage ke 10 saal</h3><div data-r="tiles2"></div><p class="rc-fun">Bachat pe byaaj nahi joda hai, isliye asli jama thoda zyada hoga. Ghate wale mahine aksar delivery ya school admission ke hote hain.</p></div>'+
   '<div class="q"><h3>Kist ka calendar</h3><ul class="legend"><li style="--c:var(--good)">Hara: jod rahe ho</li><li style="--c:var(--bad)">Laal: EMI kat rahi hai</li><li style="--c:#9c1410">Gehra laal: ghata</li><li style="--c:var(--info)">Neela: bada din</li></ul><div data-r="cal"></div><div class="mdet" data-r="mdet"></div></div>'+
   '<div class="q"><h3>Mazedaar hisaab</h3><ul class="fun" data-r="fun"></ul></div>'+
   adv('planb','Plan B: agar baat bigad gayi toh?',slider('divY','Shaadi ke kitne saal baad?',1,10,1,'yr')+'<div data-r="planb"></div>')+
@@ -987,17 +997,21 @@ const REG={
  baseline(){const c=compute(S),top=[...c.lines].sort((a,b)=>b[2]-a[2]).slice(0,3);return '<b>Andaza: '+short(c.wedding*.88)+' – '+short(c.wedding*1.12)+'</b><br>'+TIER[S.tier].n.split(' · ')[0]+' me '+S.guests+' mehmaanon ki '+STYLE[S.style].n.toLowerCase()+' shaadi aksar itne me hoti hai. Sabse bade kharche: '+top.map(l=>l[1].replace(/ \(.*/,'')+' '+short(l[2])).join(', ')+'.';},
  plate(){const c=compute(S);return '<b>'+inr(c.plate)+' / plate</b> × '+Math.round(c.plates)+' plate (sab function milake) = <b>'+short(c.food)+'</b>';},
  bottles(){const c=compute(S),b=Math.ceil(c.heads*.24/.75),beer=Math.ceil(c.heads*1.2/12);return '<b>'+Math.round(c.heads)+' peene wale</b> = lagbhag '+b+' bottle + '+beer+' crate beer. Bartender, baraf, glass aur ek din ka licence (₹12k) joda hai. Total <b>'+short(c.daaru)+'</b>.';},
- reality(){const c=compute(S),p=plan(S,c);if(!p.rejected)return '';return '<div class="note"><b>Ye plan abhi budget se thoda bahar hai.</b><br>'+inr(S.income)+' ki kamai pe bank aksar '+short(p.maxLoan)+' tak ka loan deta hai (lagbhag 24 mahine ki salary). Is plan me '+short(p.loan)+' loan chahiye, yaani '+short(p.short)+' ka intezaam abhi nahi ho pa raha. Thoda chhota plan bhi utna hi yaadgaar hota hai.<button type="button" class="btn" data-act="sober">Plan ko budget me fit karo</button></div>';},
+ reality(){const c=compute(S),p=plan(S,c);if(!p.rejected)return '';const msg=p.why==='amt'?inr(S.income)+' ki kamai pe bank aksar '+short(p.maxLoan)+' tak ka loan deta hai (lagbhag 24 mahine ki salary). Is plan me '+short(p.loan)+' loan chahiye, yaani '+short(p.short)+' ka intezaam abhi nahi ho pa raha.':'Is loan ki EMI '+inr(p.emi)+' banti hai, jo kamai ka '+p.emiPct.toFixed(0)+'% hai. Bank aksar aadhi kamai se zyada EMI manzoor nahi karta. Loan lamba karo ya plan chhota.';
+   return '<div class="note"><b>Ye plan abhi budget se thoda bahar hai.</b><br>'+msg+' Thoda chhota plan bhi utna hi yaadgaar hota hai.<button type="button" class="btn" data-act="sober">Plan ko budget me fit karo</button></div>';},
  gifts(){const c=compute(S);return S.gift==='none'?'<b>₹0 wapas.</b> Izzat poori, lifafa zero.':'<b>Lagbhag '+short(c.gifts)+' wapas aayega.</b> '+Math.round(c.hh*S.share/100)+' parivaar tumhari side ke, har ek ka lifafa'+(S.gift==='full'?', plus kareebi rishtedaaron ke bade tohfe':'')+'. Ye tumhare hisse se ghat gaya.';},
  reveal(){const c=compute(S),d=c.total-NATIONAL_AVG;return '<p class="big">'+inr(c.total)+'</p><p class="lead">'+(d>0?'Average Indian shaadi (₹39.5 L) se '+short(d)+' zyada.':'Average Indian shaadi (₹39.5 L) se '+short(-d)+' kam. Samajhdaar.')+' Tumhe bharna hai'+(c.gifts?' (shagun ghata ke)':'')+': <b style="color:var(--genda)">'+inr(c.need)+'</b></p>';},
- plan(){const c=compute(S),p=plan(S,c),n=c.need,a=Math.min(n,S.savings),b=Math.min(n-a,p.future),f=Math.min(n-a-b,S.family),l=Math.max(0,n-a-b-f),pc=x=>(x/n*100).toFixed(2)+'%';
+ plan(){const c=compute(S),p=plan(S,c),n=c.need,a=Math.min(n,S.savings),b=Math.min(n-a,p.future),f=Math.min(n-a-b,V('family')),l=Math.max(0,n-a-b-f),pc=x=>(x/n*100).toFixed(2)+'%';
    return '<div class="split" role="img" aria-label="Paisa kahan se aayega"><i style="width:'+pc(a)+';background:var(--good)"></i><i style="width:'+pc(b)+';background:#8ee6b4"></i><i style="width:'+pc(f)+';background:var(--info)"></i><i style="width:'+pc(l)+';background:var(--bad)"></i></div>'+
    '<ul class="legend"><li style="--c:var(--good)">Bachat '+short(a)+'</li><li style="--c:#8ee6b4">Shaadi tak aur jodoge '+short(b)+'</li><li style="--c:var(--info)">Ghar wale '+short(f)+'</li><li style="--c:var(--bad)">Loan '+short(p.loan)+'</li></ul>'+
    '<div class="tiles">'+tile('Tumhe chahiye',short(n))+(p.loan?tile('Loan',short(p.loan),'bad')+tile('EMI × '+p.n+' mahine',inr(p.emi),'bad')+tile('Sirf byaaj',short(p.interest),'bad')+tile('EMI = kamai ka',p.emiPct.toFixed(0)+'%',p.emiPct>40?'bad':p.emiPct>25?'':'good')+tile('Kist khatam',mlabel(S.months+p.n),'info'):tile('Loan','₹0','good')+tile('Shaadi ke baad bachega',short(-p.gap),'good'))+'</div>';},
  north(){const c=compute(S),p=plan(S,c);if(!p.loan)return '<div class="note"><b>Bina loan ke shaadi.</b> Jo jod rahe ho wahi kaafi hai. EMI ka ek rupaya nahi.</div>';
    return '<div class="note"><b>Bina loan ke shaadi karni hai?</b> Aaj se har mahine <b>'+inr(p.needMonthly)+'</b> jodo (abhi '+inr(p.ms)+' jod rahe ho)'+(isFinite(p.delay)?', ya shaadi <b>'+p.delay+' mahine</b> aage khiskao ('+mlabel(S.months+p.delay)+').':'.')+(p.emiPct>40?' Abhi EMI kamai ka '+p.emiPct.toFixed(0)+'% kha rahi hai. 40% se upar khatra hai.':'')+'</div>';},
  tiles(){const P=PJ=project(S),p=P.p;return '<div class="tiles">'+tile('Shaadi ka poora bill',short(P.c.total))+tile('Tumhari jeb se',short(P.c.need),'info')+(p.loan?tile('Laal mahine (EMI)',P.red,'bad')+tile('Kist khatam',P.loanEnd,'info'):tile('Loan','₹0','good'))+(P.def?tile('Ghate wale mahine',P.def,'bad'):'')+tile('Shaadi ke 10 saal baad jama',short(P.finalBal),P.finalBal<0?'bad':'good')+'</div>';},
- report(){const G=grades();return '<div class="badge"><small>Tumhara khitaab</small><b>'+G.title+'</b></div><ul class="grades">'+G.rows.map(r=>'<li>'+r[0]+'<b style="--g:'+GCOL(r[1])+'">'+r[1]+'</b></li>').join('')+'</ul>';},
+ report(){const G=grades(),c=G.P.c,p=G.P.p;return '<div class="badge"><small>Tumhara khitaab</small><b>'+G.title+'</b><span>'+G.why+'</span></div>'+
+   '<div class="rc-sum"><div><small>Shaadi ka poora bill</small><b>'+short(c.total)+'</b></div><div><small>Tumhe dena hai</small><b>'+short(c.need)+'</b></div><div><small>Loan</small><b class="'+(p.loan?'bad':'good')+'">'+(p.loan?short(p.loan):'Zero')+'</b></div></div>'+
+   '<ul class="rc-rows">'+G.rows.map(r=>'<li><span class="rc-l">'+r[0]+'</span><b style="--g:'+r[2]+'">'+r[1]+'</b><span class="rc-n">'+r[3]+'</span></li>').join('')+'</ul><p class="rc-fun">'+G.fun+'</p>';},
+ tiles2(){const P=PJ=project(S),p=P.p;return '<div class="tiles">'+(p.loan?tile('Kist khatam',P.loanEnd,'info')+tile('EMI wale mahine',P.red,'bad'):tile('EMI wale mahine','0','good'))+tile('Ghate wale mahine',P.def,P.def?'bad':'good')+tile('Shaadi ke 10 saal baad jama',short(P.finalBal),P.finalBal<0?'bad':'good')+'</div>';},
  verdict(){const P=PJ||project(S);return P.p.loan?'Shaadi '+short(P.c.need)+' ki. Kist '+P.loanEnd+' tak.':'Shaadi '+short(P.c.need)+' ki. Ek rupaya loan nahi.';},
  verdict2(){const P=PJ||project(S),p=P.p;return p.loan?'Shaadi tak tumhare paas '+short(p.funds)+' honge. Baaki '+short(p.loan)+' bank dega, '+inr(p.emi)+' mahina, '+S.tenure+' saal. Byaaj me hi '+short(p.interest)+' jayega. Loan se bachna hai toh aaj se '+inr(p.needMonthly)+' mahina jodo.':'Shaadi tak tumhare paas '+short(p.funds)+' honge, zaroorat '+short(P.c.need)+' ki hai. Shaadi ke agle din bhi khaate me '+short(-p.gap)+' bachega.';},
  cal(){const P=PJ||project(S),y0=P.months[0].y,y1=P.months[P.months.length-1].y,by={};P.months.forEach(d=>by[d.y+'-'+d.m]=d);
@@ -1012,19 +1026,29 @@ const REG={
    const yr=Math.floor((S.months+k)/12),me=S.income*Math.pow(1+S.hike/100,yr),sp=S.spEarns?V('spIncome')*Math.pow(1+S.spHike/100,yr):0;
    return '<div class="tiles">'+tile('Shaadi ka doob chuka kharcha',short(P.c.need),'bad')+tile('Tab bhi bacha hua loan',short(left),left?'bad':'good')+tile('Aapsi sehmati se talaq (vakeel)','₹50k – 1.5 L')+tile('Ladke wala case (3–5 saal)','₹3 – 10 L+','bad')+tile('Maintenance ka andaza',me>sp*1.2?inr(me*.25)+' / mahina':'Shayad zero',me>sp*1.2?'bad':'good')+'</div><p class="src">Supreme Court ne 2017 me kamane wale ki net salary ka 25% maintenance ke liye theek maana tha, par court dono ki kamai, bachche aur rehan-sehan dekh ke case-by-case tay karta hai'+(S.kid>0&&S.divY>=S.kid?'. Bachche ka kharcha alag lagega':'')+'. Ye kanooni salah nahi hai. Aur sabse sasta plan B: shaadi sambhal ke rakho.</p>';}
 };
+const TIERAVG={t1:1.1,t2:.75,t3:.5};
 function grades(){
-  const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,pick2=(v,th,g)=>g[th.findIndex(x=>v<=x)]||g[g.length-1];
-  const show=pick2(-c.total/NATIONAL_AVG,[-2,-1.2,-.7,-.4],['A+','A','B','C','D']);
-  const jeb=pick2(c.need/S.income,[10,18,30,45,70],['A+','A','B','C','D','F']);
-  const karz=p.rejected?'F':!p.loan?'A+':pick2(p.emiPct,[15,25,40,60],['A','B','C','D','F']);
-  const ph=['F','D','C','B','A','A+','A+'][{none:0,basic:1,premium:2,top:3}[S.daaru]+{simple:0,classic:1,premium:2,luxe:3}[S.menu]];
-  const mum=S.gold>=150?'A+':S.gold>=80?'A':S.gold>=40?'B':S.gold>=20?'C':S.gold>0?'D':'F';
-  const pr=S.family/Math.max(1,c.wedding*S.share/100),bp=pr>=.6?'F':pr>=.3?'C':pr>0?'B':'A+';
-  const who=S.role==='groom'?'Dulha':'Dulhan',rich=show==='A+'||show==='A';
-  const title=p.rejected?'Sapno ka Saudagar':!p.loan&&rich?'Asli Raees':!p.loan?'Samajhdaar '+who:p.emiPct>40?'EMI ka Sipahi':rich?(S.role==='groom'?'Udhaar ka Shehzada':'Udhaar ki Shehzadi'):'Jugaadu '+who;
-  return {title,rows:[['Dikhawa',show],['Jeb ki sehat',jeb],['Karze se doori',karz],['Phupha ji ki khushi',ph],['Mummy ki khushi',mum],['Papa ka BP',bp]],P};
+  const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,who=S.role==='groom'?'Dulha':'Dulhan',G='#3fd47f',B='#58a6ff',Y='#ffb627',R='#ff5a52';
+  const m=c.need/S.income,left=Math.max(0,p.funds-c.need),em=left/Math.max(1,V('living')),fs=Math.min(V('family'),c.need)/Math.max(1,c.need),show=c.total/(NATIONAL_AVG*TIERAVG[S.tier]);
+  const rows=[
+    ['Jeb pe bojh',m<=8?'Halka':m<=18?'Theek':m<=30?'Bhaari':'Bahut bhaari',m<=8?G:m<=18?B:m<=30?Y:R,'Tumhari '+m.toFixed(0)+' mahine ki kamai ke barabar'],
+    ['Karza',p.rejected?'Bank mana karega':!p.loan?'Zero':p.emiPct<=20?'Halka':p.emiPct<=35?'Theek':'Tight',p.rejected?R:!p.loan||p.emiPct<=20?G:p.emiPct<=35?B:Y,p.loan?'EMI '+inr(p.emi)+', kamai ka '+p.emiPct.toFixed(0)+'%, '+p.n+' mahine tak':'Ek rupaya udhaar nahi'],
+    ['Shaadi ke baad bachat',p.loan||em<=.5?'Khaali':em>=6?'Mazboot':em>=3?'Theek':'Patli',p.loan||em<=.5?R:em>=6?G:em>=3?B:Y,p.loan?'Saari bachat lag gayi, upar se loan':left>0?short(left)+' bachega: '+em.toFixed(1)+' mahine ka ghar-kharcha':'Shaadi ke agle din khaata khaali'],
+    ['Ghar walon pe bojh',fs<=0?'Zero':fs<=.3?'Halka':fs<=.6?'Aadha':'Bhaari',fs<=.3?G:fs<=.6?Y:R,fs<=0?'Poora apne dum pe':'Tumhare hisse ka '+(fs*100).toFixed(0)+'% mummy-papa de rahe hain'],
+    ['Dikhawa',show>=1.6?'Shahi':show>=1.1?'Dhoom-dhaam':show>=.6?'Aam':'Saada','#c084fc','Aise sheher ki average shaadi ka '+(show*100).toFixed(0)+'%']];
+  let title,why;
+  if(p.rejected){title='Sapno ka Saudagar';why='Itna loan bank dega nahi. Plan chhota karna padega.';}
+  else if(p.loan&&p.emiPct>35){title='EMI ka Sipahi';why='EMI kamai ka '+p.emiPct.toFixed(0)+'% le jayegi. '+S.tenure+' saal tight chalega.';}
+  else if(p.loan&&p.emiPct>20){title='Kist-daar '+who;why='Loan sambhal jayega, par '+S.tenure+' saal kist chalegi.';}
+  else if(p.loan){title='Thoda Udhaar, Thoda Pyaar';why='Chhota loan hai, aaram se chuk jayega.';}
+  else if(fs>=.5){title=S.role==='groom'?'Papa ka Ladla':'Papa ki Pari';why='Loan zero, par aadhe se zyada paisa ghar wale de rahe hain.';}
+  else if(em<3){title='Jeb Khaali, Dil Bhara';why='Loan nahi liya, par shaadi ke baad bachat lagbhag khatam.';}
+  else if(m<=8&&show>=1.1){title='Asli Raees';why='Badi shaadi, phir bhi '+m.toFixed(0)+' mahine ki kamai me nipat gayi.';}
+  else if(show<.6){title='Samajhdaar Bachat-baaz';why='Saadi shaadi ki, bachat bachi rahi.';}
+  else{title='Samajhdaar '+who;why='Na loan, na had se zyada dikhawa. Hisaab pakka hai.';}
+  const fun='Phupha ji '+({none:0,basic:1,premium:2,top:3}[S.daaru]+{simple:0,classic:1,premium:2,luxe:3}[S.menu]>=3?'khush':'naraz')+' · Mummy '+(S.gold>=40?'khush':'thodi naraz');
+  return {title,why,rows,fun,P};
 }
-const GCOL=g=>g[0]==='A'?'#3fd47f':g==='B'?'#58a6ff':g==='C'?'#ffb627':'#ff5a52';
 function recapCaption(i){
   const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,sum=k=>c.lines.filter(l=>l[0]===k).reduce((a,l)=>a+l[2],0);
   return ['Kamai '+short(S.income)+' · Bachat '+short(S.savings),'Rishta pakka!',TIER[S.tier].n.split(' · ')[0]+' · '+S.guests+' mehmaan · '+STYLE[S.style].n,'Khana '+short(sum(3)),S.daaru==='none'?'Sookhi shaadi':'Daaru '+short(sum(4)),'Tashan '+short(sum(5)),'Sona '+S.gold+' g · Kapde '+short(c.lines.filter(l=>l[1].startsWith('Kapde')).reduce((a,l)=>a+l[2],0)),S.honey==='none'?'Honeymoon baad me':'Honeymoon · '+HONEY[S.honey].n,'Poora bill '+short(c.total),p.loan?'Loan '+short(p.loan)+' · EMI '+inr(p.emi):'Loan zero!',p.loan?'Kist '+P.loanEnd+' tak':'10 saal baad jama '+short(P.finalBal)][i]||'';
@@ -1040,7 +1064,7 @@ function shareCard(){
   x.fillStyle='#fff5e0';F(58);x.fillText('Shaadi ka bill: '+short(c.total),40,800);
   F(40,600);x.fillStyle='#b9a9e0';x.fillText('Mujhe bharna hai '+short(c.need)+(p.loan?' · Loan '+short(p.loan):' · Loan zero'),40,872);
   x.fillText(p.loan?'EMI '+inr(p.emi)+' · kist '+P.loanEnd+' tak':'Ek rupaya EMI nahi',40,922);
-  G.rows.forEach((r,i)=>{const gx=40+(i%2)*510,gy=1000+((i/2)|0)*82;x.fillStyle='#0c061d';x.fillRect(gx,gy,490,68);x.fillStyle='#fff5e0';F(34,600);x.fillText(r[0],gx+18,gy+14);x.fillStyle=GCOL(r[1]);x.fillRect(gx+388,gy+8,88,52);x.fillStyle='#12081f';F(38);x.textAlign='center';x.fillText(r[1],gx+432,gy+12);x.textAlign='left';});
+  G.rows.forEach((r,i)=>{const gx=40+(i%2)*510,gy=1000+((i/2)|0)*82,wd=i===4?1000:490;x.fillStyle='#0c061d';x.fillRect(gx,gy,wd,68);x.fillStyle='#fff5e0';F(32,600);x.fillText(r[0],gx+16,gy+16);x.fillStyle=r[2];x.fillRect(gx+wd-216,gy+8,204,52);x.fillStyle='#12081f';F(r[1].length>10?24:30);x.textAlign='center';x.fillText(r[1],gx+wd-114,gy+(r[1].length>10?20:16));x.textAlign='left';});
   x.fillStyle='#ffb627';F(34);x.fillText('Apni shaadi ka bill nikalo: '+gameUrl().replace(/^https?:\/\//,'').replace(/\/$/,''),40,1270);
   return k;
 }
@@ -1102,6 +1126,7 @@ function achieve(){
 }
 let prevStep=-1;
 function sober(){
+  while(plan(S).why==='emi'&&S.tenure<5)S.tenure++;
   const order=['royal','grand','classic','simple'];let i=order.indexOf(S.style);
   while(plan(S).rejected&&i<order.length-1){i++;S.style=order[i];Object.assign(S,STYLE[order[i]].p);}
   if(plan(S).rejected){S.daaru='none';if(S.honey!=='none')S.honey='goa';S.tenure=7;}
@@ -1134,7 +1159,7 @@ function validLead(){
 function sendLead(event){
   if(!S.phone||!S.email||!S.consent)return;
   const c=compute(S),p=plan(S,c);
-  const body=JSON.stringify({event,ts:new Date().toISOString(),name:S.name.trim(),phone:S.phone.trim(),email:S.email.trim(),role:S.role,tier:S.tier,guests:S.guests,style:S.style,months:S.months,income:S.income,savings:S.savings,total:Math.round(c.total),need:Math.round(c.need),loan:p.loan,emi:Math.round(p.emi),tenure:S.tenure,daaru:S.daaru,honeymoon:S.honey,gold_g:S.gold});
+  const body=JSON.stringify({event,ver:'2d',title:event==='completed'?grades().title:'',ts:new Date().toISOString(),name:S.name.trim(),phone:S.phone.trim(),email:S.email.trim(),role:S.role,tier:S.tier,guests:S.guests,style:S.style,months:S.months,income:S.income,savings:S.savings,total:Math.round(c.total),need:Math.round(c.need),loan:p.loan,emi:Math.round(p.emi),tenure:S.tenure,daaru:S.daaru,honeymoon:S.honey,gold_g:S.gold});
   if(!LEAD_ENDPOINT)return;
   try{fetch(LEAD_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{});}catch(e){}
 }
@@ -1181,7 +1206,7 @@ render(true);say(...quip());
 if(S.step===3)dropFood();
 if(S.step===11)recapStart();
 requestAnimationFrame(frame);
-window.__wcs={S:()=>S,compute,plan,project,Wd,cam};
+window.__wcs={S:()=>S,compute,plan,project,D,rep:()=>{PJ=project(S);return grades();}};
 })();
 </script>
 
