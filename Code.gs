@@ -9,6 +9,7 @@
  */
 const COLUMNS = ['ts','event','ver','name','phone','email','role','tier','guests','style','months',
                  'income','savings','total','need','loan','emi','tenure','daaru','honeymoon','gold_g','title'];
+const SUMMARY_VER = 'v2';   // bump to make the script rebuild the "Funnel summary" tab
 const FUNNEL = ['ts','sid','ver','event','step','fast','sec','returning','days_since_first','mobile','tier'];
 
 // A leading apostrophe stops Sheets from running anything a visitor typed as a formula.
@@ -28,10 +29,8 @@ function doPost(e) {
       const rows = (Array.isArray(data.rows) ? data.rows : []).slice(0, 40)
         .filter(function (r) { return Array.isArray(r); })
         .map(function (r) { return FUNNEL.map(function (_, i) { return safe(r[i]); }); });
-      if (rows.length) {
-        const sh = funnelSheet_(ss);
-        sh.getRange(sh.getLastRow() + 1, 1, rows.length, FUNNEL.length).setValues(rows);
-      }
+      const sh = funnelSheet_(ss);
+      if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, FUNNEL.length).setValues(rows);
       return ContentService.createTextOutput('ok');
     }
     const sheet = ss.getSheets()[0];
@@ -50,15 +49,18 @@ function funnelSheet_(ss) {
     sh.appendRow(FUNNEL);
     sh.setFrozenRows(1);
   }
-  if (!ss.getSheetByName('Funnel summary')) summarySheet_(ss);
+  const sm = ss.getSheetByName('Funnel summary');
+  if (!sm || sm.getRange('G1').getValue() !== SUMMARY_VER) summarySheet_(ss);
   return sh;
 }
 
 // One row per stage: how many separate visits got there, overall and per version.
 function summarySheet_(ss) {
-  const sm = ss.insertSheet('Funnel summary', ss.getNumSheets());
+  const sm = ss.getSheetByName('Funnel summary') || ss.insertSheet('Funnel summary', ss.getNumSheets());
+  sm.clear();
   const uniq = function (cond, ver) {
-    return '=IFERROR(COUNTUNIQUE(FILTER(Funnel!B2:B,' + cond + (ver ? ',Funnel!C2:C="' + ver + '"' : '') + ')),0)';
+    // FILTER errors when nothing matches; ROWS(UNIQUE(...)) passes that error on so IFERROR can turn it into 0.
+    return '=IFERROR(ROWS(UNIQUE(FILTER(Funnel!B2:B,' + cond + (ver ? ',Funnel!C2:C="' + ver + '"' : '') + '))),0)';
   };
   const ev = function (name) { return 'Funnel!D2:D="' + name + '"'; };
   const st = function (n) { return 'Funnel!D2:D="step",Funnel!E2:E>=' + n; };
@@ -93,6 +95,7 @@ function summarySheet_(ss) {
   sm.getRange(2, 5, stages.length, 1).setNumberFormat('0%');
   sm.setColumnWidth(1, 330);
   sm.setFrozenRows(1);
+  sm.getRange('G1').setValue(SUMMARY_VER).setFontColor('#bbbbbb');
 }
 
 function doGet() {
