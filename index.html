@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Shaadi ka poora hisaab: tent, khana, daaru, sona, honeymoon, loan aur EMI ka calendar. 2 minute ka game.">
+<style>html,body{margin:0;height:100%}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Wedding Cost Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a stickman-cartoon stage (left, sticky) that fills up with the wedding as money is spent;
+   a chunky choice panel (right) that asks one small thing per level. One festive night-time world. */
+:root{
+  --night:#160d2e; --panel:#241548; --panel2:#33206a; --line:#4d3a8f; --dark:#0c061d;
+  --ink:#fff5e0; --muted:#b9a9e0;
+  --genda:#ffb627; --rani:#ff4d97;
+  --good:#3fd47f; --bad:#ff5a52; --info:#58a6ff;
+  --f-d:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+  --f-b:'Mukta','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--night);color:var(--ink);font:16px/1.45 var(--f-b);min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.wrap{max-width:1640px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.logo{font:700 20px/1 var(--f-d);letter-spacing:.02em;margin:0;color:var(--genda)}
+.logo span{color:var(--rani)}
+.garland{display:flex;gap:5px;align-items:center;flex:1;min-width:140px;justify-content:flex-end}
+.bead{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:transparent;padding:0}
+.bead.done{background:var(--genda);border-color:#c97f00}
+.bead.done:nth-child(even){background:#ff8a1f;border-color:#b85a00}
+.bead.now{background:var(--rani);border-color:#fff;transform:scale(1.25)}
+.bead:disabled{cursor:default}
+.snd{font:600 13px var(--f-d);background:var(--panel2);border:2px solid var(--line);border-radius:6px;padding:5px 9px}
+
+.game{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);gap:16px;align-items:start}
+.left{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);min-width:0}
+.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--panel);border:3px solid var(--line);border-radius:8px;box-shadow:0 5px 0 var(--dark)}
+.stagebox{position:relative;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 78px);height:calc(100dvh - 78px);min-height:380px}
+#stage{display:block;width:100%;flex:1 1 0;min-height:0;background:#2b1a55}
+.title{position:absolute;left:0;right:0;top:36%;text-align:center;font:800 clamp(22px,4.2vw,52px)/1 var(--f-d);color:#fff;text-shadow:0 3px 0 var(--rani),0 7px 0 var(--dark);letter-spacing:.04em;opacity:0;pointer-events:none}
+.title.go{animation:titlein 1.5s ease both}
+@keyframes titlein{0%{opacity:0;transform:scale(.6) rotate(-5deg)}14%{opacity:1;transform:scale(1.1) rotate(-2deg)}24%{transform:scale(1) rotate(-2deg)}74%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.25) rotate(-2deg)}}
+.hud{position:absolute;left:8px;top:8px;background:rgba(12,6,29,.82);border:2px solid var(--genda);border-radius:6px;padding:4px 10px 5px;text-align:left;font-family:var(--f-d);line-height:1.1}
+.hud small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.hud b{font-size:clamp(18px,3.2vw,28px);color:var(--genda);font-variant-numeric:tabular-nums}
+.hud i{display:block;font-style:normal;font-size:11px;color:var(--ink)}
+.hud.bump b{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.12)}}
+.hud b{display:inline-block}
+.lvl{position:absolute;right:8px;top:8px;background:rgba(12,6,29,.82);border:2px solid var(--line);border-radius:6px;padding:4px 8px;font:600 12px var(--f-d);letter-spacing:.06em}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-10px);background:var(--genda);color:#2a1500;font:700 14px var(--f-d);padding:6px 12px;border-radius:6px;border:2px solid #fff;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.cap{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);background:rgba(12,6,29,.88);border:2px solid var(--genda);border-radius:8px;padding:3px 16px;font:800 clamp(15px,2.3vw,28px)/1.3 var(--f-d);color:#fff;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.cap.pop{animation:cappop .35s ease both}
+@keyframes cappop{0%{transform:translateX(-50%) scale(.6);opacity:0}70%{transform:translateX(-50%) scale(1.08)}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.game.whoosh{animation:whoosh .52s cubic-bezier(.6,0,.9,.4) both}
+.game.arrive{animation:arrive .5s cubic-bezier(.1,.7,.3,1) both}
+@keyframes whoosh{to{transform:translateX(-115%) skewX(-14deg);opacity:0;filter:blur(8px)}}
+@keyframes arrive{from{transform:translateX(60%) skewX(10deg);opacity:0;filter:blur(8px)}}
+.badge{background:linear-gradient(135deg,var(--rani),#b5179e);border:3px solid #fff;border-radius:10px;padding:10px 14px;margin:0 0 12px;box-shadow:0 5px 0 var(--dark);transform:rotate(-1.2deg)}
+.badge small{display:block;font:600 12px var(--f-d);letter-spacing:.12em;text-transform:uppercase;color:#ffe6f1}
+.badge b{font:800 clamp(24px,3.6vw,34px)/1.05 var(--f-d);color:#fff}
+.grades{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.grades li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--dark);border-radius:6px;padding:6px 10px;font:600 14px var(--f-d)}
+.grades b{font:800 18px var(--f-d);min-width:2.1em;text-align:center;border-radius:5px;padding:0 5px;color:#12081f;background:var(--g)}
+.shareimg{display:block;width:100%;max-width:340px;border:3px solid var(--line);border-radius:8px;margin:10px auto}
+.dlg{display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:3px solid var(--line);background:var(--dark);min-height:58px}
+.dlg canvas{width:40px;height:40px;border:2px solid var(--line);border-radius:4px;flex:none;background:#3a2a6b}
+.dlg div{min-width:0}
+.dlg b{display:block;font:600 12px var(--f-d);color:var(--rani);letter-spacing:.06em;text-transform:uppercase}
+.dlg p{margin:0;font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.bill{padding:10px 14px 12px;font-family:var(--f-d)}
+.bill summary{cursor:pointer;font-weight:700;letter-spacing:.06em;color:var(--genda);list-style:none;display:flex;justify-content:space-between;gap:8px}
+.bill summary::-webkit-details-marker{display:none}
+.bill summary span{color:var(--muted);font-weight:500}
+.bill ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;font-size:14px}
+.bill li{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.bill li.est{color:var(--muted);opacity:.7}
+.bill li.est span:first-child::after{content:" · andaza";font-size:11px}
+.bill li.sum{border-top:2px dashed var(--line);margin-top:5px;padding-top:5px;font-weight:700;color:var(--ink)}
+.bill li.me{color:var(--genda);font-weight:700}
+.bill li.red{color:var(--bad)} .bill li.grn{color:var(--good)}
+
+.panel{padding:16px 16px 14px;min-width:0}
+.eyebrow{font:600 12px var(--f-d);letter-spacing:.14em;text-transform:uppercase;color:var(--rani);margin:0 0 2px}
+.panel h2{font:700 clamp(22px,3.4vw,30px)/1.1 var(--f-d);margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 14px;max-width:60ch}
+.q{margin:0 0 16px}
+.q>h3{font:600 15px var(--f-d);letter-spacing:.03em;margin:0 0 7px;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--panel2);border:2px solid var(--line);border-radius:8px;padding:8px 10px;text-align:left;box-shadow:0 4px 0 var(--dark);display:flex;flex-direction:column;gap:2px;min-width:0;transition:transform .06s}
+.card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--dark)}
+.card b{font:600 15px/1.15 var(--f-d)}
+.card small{color:var(--muted);font-size:12.5px;line-height:1.25}
+.card em{font:600 12.5px var(--f-d);font-style:normal;margin-top:auto;padding-top:3px;font-variant-numeric:tabular-nums}
+.card em.up{color:#ff9d8a} .card em.dn{color:var(--good)}
+.card.on{background:var(--genda);border-color:#fff;color:#2a1500}
+.card.on small{color:#5a3a00} .card.on em{color:#2a1500}
+.card.lock{opacity:.55;border-style:dashed;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:500 14px var(--f-d);box-shadow:0 3px 0 var(--dark)}
+.chip em{font-style:normal;color:#ff9d8a;margin-left:5px;font-size:12.5px}
+.chip.on{background:var(--rani);border-color:#fff;color:#fff}
+.chip.on em{color:#fff}
+.field{display:block;margin:0 0 12px}
+.field .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.field .row span{font:600 15px var(--f-d)}
+.field output{font:700 17px var(--f-d);color:var(--genda);font-variant-numeric:tabular-nums;white-space:nowrap}
+.field small{color:var(--muted);font-size:12.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:2px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--dark);border:2px solid var(--line);border-radius:4px}
+input[type=range]::-moz-range-track{height:6px;background:var(--dark);border:2px solid var(--line);border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;background:var(--genda);border:3px solid #fff;border-radius:5px;box-shadow:0 3px 0 var(--dark)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--genda);border:3px solid #fff;border-radius:5px}
+.txt{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.txt label{display:grid;gap:2px;font:500 13px var(--f-d);color:var(--muted)}
+.txt input{background:var(--dark);border:2px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);font:500 16px var(--f-b);min-width:0;width:100%}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:8px}
+.err{color:var(--bad);font-size:13.5px;margin:6px 0 0;min-height:1.2em}
+details.adv{border:2px dashed var(--line);border-radius:8px;padding:8px 12px;margin:0 0 14px}
+details.adv>summary{cursor:pointer;font:600 14px var(--f-d);color:var(--muted)}
+details.adv[open]>summary{margin-bottom:10px;color:var(--ink)}
+.note{background:var(--dark);border-left:4px solid var(--genda);border-radius:4px;padding:8px 12px;margin:0 0 14px;font-size:14.5px}
+.note b{font-family:var(--f-d);color:var(--genda)}
+.note.bad{border-left-color:var(--bad);background:#2a0d16}
+.note.bad b{color:var(--bad)}
+.note .btn{display:block;width:100%;margin-top:10px;font-size:15.5px;padding:9px 10px}
+.big{font:700 clamp(30px,6vw,46px)/1 var(--f-d);color:var(--genda);font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.nav{display:flex;gap:10px;margin-top:6px}
+.btn{flex:1;background:var(--rani);border:3px solid #fff;border-radius:8px;padding:11px 14px;font:700 18px var(--f-d);color:#fff;box-shadow:0 5px 0 #8a1247;letter-spacing:.03em}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #8a1247}
+.btn.ghost{flex:0 0 auto;background:var(--panel2);border-color:var(--line);box-shadow:0 5px 0 var(--dark);color:var(--muted);font-size:15px}
+.facts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 16px;padding:0;list-style:none}
+.facts li{background:var(--dark);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.facts b{display:block;font:700 19px var(--f-d);color:var(--ink)}
+
+.split{display:flex;height:30px;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0 6px;background:var(--dark)}
+.split i{display:block;height:100%;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin:0 0 12px;padding:0;list-style:none}
+.legend li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px}
+.tile{background:var(--dark);border-radius:6px;padding:8px 10px;min-width:0}
+.tile small{display:block;color:var(--muted);font-size:12.5px;line-height:1.2}
+.tile b{font:700 20px var(--f-d);font-variant-numeric:tabular-nums}
+.tile.bad b{color:var(--bad)} .tile.good b{color:var(--good)} .tile.info b{color:var(--info)}
+.cal{display:grid;grid-template-columns:2.9em repeat(12,minmax(0,1fr));gap:3px;font:500 11px var(--f-d);margin:0 0 6px}
+.cal span{color:var(--muted);text-align:center;align-self:center}
+.cal .yr{text-align:left;font-size:12px}
+.cal button{aspect-ratio:1;border:0;border-radius:3px;padding:0;background:var(--c);color:#fff;font-size:11px;line-height:1;min-width:0}
+.cal button.sel{outline:2px solid #fff;outline-offset:1px}
+.cal i{aspect-ratio:1}
+.cg{--c:var(--good)} .cr{--c:var(--bad)} .cd{--c:#9c1410} .cb{--c:var(--info)}
+.mdet{background:var(--dark);border-radius:6px;padding:8px 12px;font-size:14px;margin:0 0 14px;min-height:3.2em}
+.mdet b{font-family:var(--f-d)}
+.fun{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+.fun li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:5px;font-size:14.5px}
+.fun b{font:700 15px var(--f-d);color:var(--genda);white-space:nowrap}
+.src{font-size:13px;color:var(--muted)} .src a{color:var(--info)} .src li{margin-bottom:4px}
+.copybox{width:100%;min-height:120px;background:var(--dark);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:8px;font:13px/1.4 var(--f-b);margin-top:8px}
+@media (max-width:860px){
+  .game{grid-template-columns:minmax(0,1fr)}
+  .left,.right{display:contents}
+  .stagebox{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;order:1;height:auto;min-height:0}
+  #stage{flex:none;aspect-ratio:16/10}
+  .panel{order:2} .billbox{order:3}
+  .dlg{min-height:50px;padding:6px 8px}
+  .cap{bottom:60px}
+  .dlg canvas{width:34px;height:34px}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--night)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="logo">Wedding <span>Cost</span> Simulator</h1>
+    <div class="garland" id="garland" aria-label="Levels"></div>
+    <button class="snd" id="snd" type="button" aria-pressed="true">♪ Sound ON</button>
+  </header>
+  <main class="game">
+    <div class="left">
+      <section class="box stagebox">
+        <canvas id="stage" width="1024" height="576" role="img" aria-label="Shaadi ka stickman scene: ghar, baraat, mehmaan"></canvas>
+        <div class="hud" id="hud"><small>Kharcha ab tak</small><b id="hudAmt">₹0</b><i id="hudSub"></i></div>
+        <div class="lvl" id="lvl">START</div>
+        <div class="title" id="title" aria-hidden="true"></div>
+        <div class="cap" id="cap" hidden></div>
+        <div class="toast" id="toast"></div>
+        <div class="dlg"><canvas id="face" width="48" height="48"></canvas><div><b id="who">Phupha ji</b><p id="say"></p></div></div>
+      </section>
+    </div>
+    <div class="right">
+      <section class="box panel" id="panel" aria-live="polite"></section>
+      <details class="box bill billbox" id="billbox" open>
+        <summary>KACCHA BILL <span id="billHint"></span></summary>
+        <ul id="bill"></ul>
+      </details>
+    </div>
+  </main>
+</div>
+
+<script>
+(()=>{'use strict';
+/* ---------- config ---------- */
+const LEAD_ENDPOINT='';      // Google Apps Script web-app URL goes here (see README)
+const REQUIRE_LEAD=false;    // true = can't pass the bill level without phone + email
+const NATIONAL_AVG=3950000;
+const GAME_URL='https://virajpalimkar.github.io/wedding-cost-simulator/'; // link printed on the share card; used when the page is not on its own domain  // WedMeGood annual report 2025
+
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- price book (2025-26 India, tier-1 rupees; tier factors below) ---------- */
+const TIER={t1:{n:'Tier 1 · Metro',d:'Delhi NCR, Mumbai, Bengaluru, Pune',m:1,food:1,soft:1,pm:1},
+            t2:{n:'Tier 2 · Bada sheher',d:'Jaipur, Lucknow, Indore, Nagpur, Patna',m:.7,food:.75,soft:.85,pm:.8},
+            t3:{n:'Tier 3 · Chhota sheher',d:'Kasba, zila, apna gaon',m:.5,food:.55,soft:.7,pm:.6}};
+const STYLE={
+ simple:{n:'Sada',d:'Ghar-parivaar, kam dikhawa',p:{venue:'hall',menu:'simple',decor:'basic',photo:'trad',preshoot:'none',outfit:'modest',gold:15,makeup:'basic',fn_roka:false,fn_haldi:true,fn_mehendi:false,fn_sangeet:false,fn_reception:false,e_dj:false,e_band:true,e_dhol:false,e_pyro:false,e_choreo:false,e_live:false,e_anchor:false,e_celeb:false,invite:'digital',rooms:4,retgift:'none',relgift:'token',planner:false}},
+ classic:{n:'Classic',d:'Jaisi sabki hoti hai',p:{venue:'lawn',menu:'classic',decor:'floral',photo:'candid',preshoot:'local',outfit:'nice',gold:40,makeup:'pro',fn_roka:false,fn_haldi:true,fn_mehendi:false,fn_sangeet:true,fn_reception:false,e_dj:true,e_band:true,e_dhol:true,e_pyro:false,e_choreo:false,e_live:false,e_anchor:false,e_celeb:false,invite:'card',rooms:10,retgift:'simple',relgift:'solid',planner:false}},
+ grand:{n:'Dhoom-dhaam',d:'Mohalla yaad rakhega',p:{venue:'banquet',menu:'premium',decor:'theme',photo:'cine',preshoot:'local',outfit:'designer',gold:80,makeup:'pro',fn_roka:true,fn_haldi:true,fn_mehendi:true,fn_sangeet:true,fn_reception:true,e_dj:true,e_band:true,e_dhol:true,e_pyro:true,e_choreo:true,e_live:false,e_anchor:true,e_celeb:false,invite:'box',rooms:25,retgift:'nice',relgift:'solid',planner:false}},
+ royal:{n:'Shahi',d:'Palace, drone, sab kuch',p:{venue:'resort',menu:'luxe',decor:'designer',photo:'premium',preshoot:'dest',outfit:'couture',gold:150,makeup:'celeb',fn_roka:true,fn_haldi:true,fn_mehendi:true,fn_sangeet:true,fn_reception:true,e_dj:true,e_band:true,e_dhol:true,e_pyro:true,e_choreo:true,e_live:true,e_anchor:true,e_celeb:false,invite:'box',rooms:50,retgift:'lavish',relgift:'heavy',planner:true}}};
+const VENUE={hall:{n:'Dharamshala / hall',d:'Sasta, seedha',v:[50000,80,0]},lawn:{n:'Marriage lawn + tent',d:'Shamiana, kursi, generator',v:[120000,0,350]},banquet:{n:'Banquet / hotel',d:'AC, sab ready',v:[200000,600,0]},resort:{n:'Resort / palace',d:'Destination wali feel',v:[600000,1500,0]}};
+const FN={fn_roka:['Roka / sagai',.3,.8],fn_haldi:['Haldi',.25,.6],fn_mehendi:['Mehendi',.3,.7],fn_sangeet:['Sangeet / cocktail',.6,.9],fn_reception:['Reception',.8,1]};
+const MENU={simple:{p:650,n:'Seedha-saadha',v:'Dal, paneer, roti, gulab jamun',nv:'Chicken curry, dal, roti, gulab jamun',k:5},
+            classic:{p:1100,n:'Malai kofta wali',nn:'Mutton kofta wali',v:'Malai kofta, dal makhani, 3 sabzi, chaat, 3 mithai',nv:'Mutton kofta, butter chicken, dal makhani, 3 mithai',k:8},
+            premium:{p:1700,n:'Shahi dawat',v:'Live counters, 6 sabzi, chaat gali, 6 mithai',nv:'Rogan josh, kebab counter, biryani, 6 mithai',k:11},
+            luxe:{p:2600,n:'5-star buffet',v:'Pasta, sushi, 20+ dish, dessert bar',nv:'Pasta, sushi, seafood, 20+ dish, dessert bar',k:14}};
+const FX={fx_live:['Live chaat / pasta counter',120],fx_dessert:['Dessert bar',80],fx_welcome:['Welcome drinks',60]};
+const DAARU={none:{n:'Sookhi shaadi',d:'Sirf cold drink aur jaljeera',p:0},basic:{n:'Beer + desi whisky',d:'Thandi beer, whisky, rum',p:450},premium:{n:'Premium whisky + vodka',d:'Achha brand, mixers',p:900},top:{n:'Scotch + cocktail bar',d:'Single malt, bartender ka show',p:2000}};
+const DSRC={theka:{n:'Sarkari theka',d:'MRP pe, seedha hisaab',m:1},fauji:{n:'Fauji chacha ka canteen',d:'Sasta, par quota limited',m:.65},venue:{n:'Venue ka bar package',d:'Aaram, par sabse mehenga',m:1.6},border:{n:'Border paar se jugaad',d:'Gair-kanooni. Excise ne pakda toh pheron ki jagah thana. Locked.',lock:1}};
+const DECOR={basic:{n:'Genda + jhalar',d:'Thoda phool, thodi light',p:60000},floral:{n:'Phoolon ka mandap',d:'Stage, entry, selfie point',p:200000},theme:{n:'Theme + jhoomar',d:'Drapes, chandelier, LED',p:500000},designer:{n:'Designer set',d:'Light ka jungle, phoolon ki chhat',p:1200000}};
+const ENT={e_dj:['DJ + lights',40000],e_band:['Band-baaja + ghodi',65000],e_dhol:['Dhol wale',12000],e_pyro:['Aatishbaazi',30000],e_choreo:['Sangeet choreographer',50000],e_anchor:['Anchor',25000],e_live:['Live band',150000],e_celeb:['Celebrity singer',800000]};
+const PHOTO={none:{n:'Phone se kaam chalao',d:'Cousin ki reel hi kaafi',p:0},trad:{n:'Studio wale bhaiya',d:'Photo + album',p:50000},candid:{n:'Candid + video',d:'2 din, teaser film',p:150000},cine:{n:'Cinematic + drone',d:'Film, drone, reels',p:300000},premium:{n:'Top studio',d:'Poori team, same-day edit',p:600000}};
+const PRE={none:{n:'Pre-wedding shoot nahi',p:0},local:{n:'Sheher me shoot',p:30000},dest:{n:'Destination shoot',p:120000}};
+const OUTFIT={modest:{n:'Sasta-sundar-tikau',d:'Local market, 2 jode',p:80000},nice:{n:'Achha brand',d:'Har function ka alag joda',p:250000},designer:{n:'Designer',d:'Lehenga-sherwani designer se',p:700000},couture:{n:'Couture',d:'Magazine wala look',p:1800000}};
+const MAKEUP={basic:{n:'Parlour wali didi',p:15000},pro:{n:'Pro makeup artist',p:50000},celeb:{n:'Celebrity artist',p:150000}};
+const INVITE={digital:{n:'WhatsApp e-card',f:()=>5000},card:{n:'Chhapa hua card',f:h=>70*h},box:{n:'Card + mithai dabba',f:h=>400*h}};
+const RET={none:{n:'Kuch nahi',p:0},simple:{n:'Chhota tohfa',p:150},nice:{n:'Achha tohfa',p:400},lavish:{n:'Chandi ka sikka',p:1200}};
+const REL={token:{n:'Shagun ke lifafe',d:'Milni me token',p:40000},solid:{n:'Kapde + lifafe',d:'Sab rishtedaaron ko',p:150000},heavy:{n:'Bhari milni',d:'Sona-chandi, suit, sab',p:500000}};
+const HONEY={none:{n:'Honeymoon baad me',p:0,nt:0},goa:{n:'Goa',p:55000,nt:4},manali:{n:'Manali',p:50000,nt:5},kerala:{n:'Kerala',p:90000,nt:5},andaman:{n:'Andaman',p:120000,nt:5},thailand:{n:'Thailand',p:110000,nt:5},bali:{n:'Bali',p:140000,nt:6},maldives:{n:'Maldives',p:250000,nt:4},europe:{n:'Europe',p:500000,nt:8}};
+const HLV={budget:{n:'Budget',m:.75},comfy:{n:'Aaramdayak',m:1},luxe:{n:'Luxury',m:1.8}};
+const GIFT={none:{n:'Kuch nahi lenge',d:'Card pe chhapega: sirf aashirwad',p:0,f:0},lifafa:{n:'Sirf shagun ke lifafe',d:'Har parivaar ek lifafa',p:1,f:0},full:{n:'Lifafe + bade tohfe',d:'Kareebi rishtedaar sona-chandi, saamaan bhi denge',p:1,f:150000},dahej:{n:'Dahej',d:'Gair-kanooni. Dowry Prohibition Act 1961: lena-dena dono jurm. Locked.',lock:1}};
+const SCHOOL={budget:{n:'Sasta private school',p:{t1:60000,t2:35000,t3:18000}},mid:{n:'Achha CBSE/ICSE',p:{t1:180000,t2:90000,t3:45000}},premium:{n:'International school',p:{t1:450000,t2:200000,t3:100000}}};
+const KIDCOST={t1:[150000,15000],t2:[90000,10000],t3:[50000,6000]};
+const LEVELS=['Start','Hero','Size','Khana','Daaru','Tashan','Kapde-Gehne','Honeymoon','Bill','Jeb vs Loan','Shaadi ke baad','Report Card'];
+
+/* ---------- state ---------- */
+const D={step:0,max:0,role:'groom',income:80000,savings:300000,months:12,tier:'t1',guests:300,style:'classic',
+ nonveg:false,fx_live:false,fx_dessert:false,fx_welcome:false,daaru:'none',dsrc:'theka',drinkers:40,dall:false,
+ goldRate:12500,honey:'none',hnights:5,hlevel:'comfy',rnights:2,buses:1,buffer:7,
+ share:50,family:300000,gift:'lifafa',lifafa:1100,name:'',phone:'',email:'',consent:true,
+ msave:null,rate:13,tenure:3,spEarns:true,spIncome:null,hike:8,spHike:8,living:null,inlaw:60000,relWed:3,relWedCost:15000,trips:80000,kid:3,school:'mid',divY:5,sound:true,
+ ...STYLE.classic.p};
+let S={...D};
+try{const j=JSON.parse(localStorage.getItem('wcs1')||'null'); if(j&&typeof j==='object') S={...D,...j};}catch(e){}
+const save=()=>{try{localStorage.setItem('wcs1',JSON.stringify(S));}catch(e){}};
+const DER={msave:s=>Math.round(s.income*.3/1000)*1000, spIncome:s=>Math.round(s.income*.7/1000)*1000, living:s=>Math.max(10000,Math.round((s.income-V('msave',s))*1.4/1000)*1000)};
+function V(k,s=S){return (DER[k]&&s[k]==null)?DER[k](s):s[k];}
+
+/* ---------- format ---------- */
+const inr=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const trim=x=>x.replace(/\.0+$/,'').replace(/(\.\d*[1-9])0+$/,'$1');
+const short=n=>{const a=Math.abs(n),s=n<0?'−':'';if(a>=1e7)return s+'₹'+trim((a/1e7).toFixed(2))+' Cr';if(a>=1e5)return s+'₹'+trim((a/1e5).toFixed(a>=1e6?1:2))+' L';if(a>=1e3)return s+'₹'+Math.round(a/1e3)+'k';return s+'₹'+Math.round(a);};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NOW=new Date();
+const mlabel=i=>{const m=NOW.getMonth()+i;return MON[m%12]+' '+(NOW.getFullYear()+Math.floor(m/12));};
+const FMT={inr,num:n=>n,pct:n=>n+'%',yr:n=>n+' saal',g:n=>n+' g · '+trim((n/11.66).toFixed(1))+' tola',gu:n=>n+' log',nt:n=>n+' raat',when:n=>n+' mahine · '+mlabel(n),rate:n=>n+'% saalana',lif:n=>inr(n)+' / lifafa',gr:n=>inr(n)+' / g',cnt:n=>n};
+
+/* ---------- cost model ---------- */
+function compute(s){
+  const T=TIER[s.tier],g=s.guests;
+  const fns=[['Shaadi',1,1]]; for(const k in FN) if(s[k]) fns.push(FN[k]);
+  const extra=fns.length-1, big=fns.slice(1).reduce((a,f)=>a+(f[1]>=.6?.45:.25),0);
+  const vn=VENUE[s.venue].v;
+  const rent=(vn[0]+vn[1]*g)*T.m*(1+big), tent=vn[2]*g*T.m*(1+big*.6);
+  let plate=MENU[s.menu].p*(s.nonveg?1.2:1); for(const k in FX) if(s[k]) plate+=FX[k][1]; plate*=T.food;
+  const plates=fns.reduce((a,f)=>a+g*f[1],0), food=fns.reduce((a,f)=>a+g*f[1]*f[2]*plate,0);
+  let daaru=0,heads=0;
+  if(s.daaru!=='none'){heads=g*.7*s.drinkers/100*(s.dall?2:1); daaru=heads*DAARU[s.daaru].p*DSRC[s.dsrc].m+20000*T.m+80*heads+12000;}
+  const decor=DECOR[s.decor].p*T.m*clamp(Math.sqrt(g/300),.7,2)*(1+.25*extra);
+  let ent=0; for(const k in ENT) if(s[k]) ent+=ENT[k][1]*(k==='e_celeb'?1:T.m);
+  const photo=PHOTO[s.photo].p*T.pm*(1+.12*extra)+PRE[s.preshoot].p*(s.preshoot==='dest'?1:T.pm);
+  const outfit=(OUTFIT[s.outfit].p+MAKEUP[s.makeup].p)*T.soft;
+  const gold=s.gold*s.goldRate, hh=g/2.5;
+  const guestc=INVITE[s.invite].f(hh)+s.rooms*s.rnights*4500*T.m+s.buses*18000+RET[s.retgift].p*hh;
+  const rel=REL[s.relgift].p*T.soft+25000*T.m;
+  const planner=s.planner?.08*(rent+tent+food+decor+ent):0;
+  const sub=rent+tent+food+daaru+decor+ent+photo+outfit+gold+guestc+rel+planner;
+  const buffer=sub*s.buffer/100, wedding=sub+buffer;
+  const hm=HONEY[s.honey], honey=hm.p?hm.p*(.4+.6*s.hnights/hm.nt)*HLV[s.hlevel].m:0;
+  const lines=[[2,'Venue ka kiraya',rent],[2,'Tent, kursi, generator',tent],[3,'Khana ('+Math.round(plates)+' plate)',food],[4,'Daaru + bar',daaru],
+    [5,'Sajawat',decor],[5,'Naach-gaana, band-baaja',ent],[5,'Photo-video',photo],[6,'Kapde + makeup',outfit],[6,'Sona ('+s.gold+' g)',gold],
+    [7,'Mehmaan-nawazi',guestc],[7,'Rishtedaari + pandit ji',rel],[7,'Planner ki fees',planner],[7,'Phupha ji naraz fund ('+s.buffer+'%)',buffer],[7,'Honeymoon'+(hm.p?' · '+hm.n:''),honey]].filter(l=>l[2]>0);
+  const gm=GIFT[s.gift]||GIFT.none,gifts=gm.p?s.lifafa*T.soft*hh*s.share/100+gm.f*T.soft:0;
+  const total=wedding+honey, need=Math.max(0,wedding*s.share/100+honey-gifts);
+  return {lines,total,wedding,honey,need,gifts,hh,plate,plates,heads,daaru,gold,food};
+}
+function plan(s,c=compute(s)){
+  const ms=V('msave',s), future=ms*s.months, funds=s.savings+s.family+future, gap=c.need-funds;
+  const loan=gap>0?Math.ceil(gap*1.02/1000)*1000:0, n=s.tenure*12, r=s.rate/1200;
+  const emi=loan?loan*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):0, interest=emi*n-loan;
+  const base=c.need-s.savings-s.family,maxLoan=s.income*24;
+  return {ms,future,funds,gap,loan,n,emi,interest,maxLoan,rejected:loan>maxLoan,short:Math.max(0,loan-maxLoan),needMonthly:Math.max(0,base/s.months),delay:ms>0?Math.max(0,Math.ceil(base/ms)-s.months):Infinity,emiPct:emi/s.income*100};
+}
+function project(s){
+  const c=compute(s),p=plan(s,c),out=[],N=s.months+120,kidK=s.kid>0?s.kid*12:-1,K=KIDCOST[s.tier],fee=SCHOOL[s.school].p[s.tier];
+  let bal=s.savings;
+  for(let i=0;i<=N;i++){
+    const k=i-s.months,yr=Math.floor(i/12),mm=NOW.getMonth()+i,d={i,k,y:NOW.getFullYear()+Math.floor(mm/12),m:mm%12,emi:0,icon:''};
+    const inc=s.income*Math.pow(1+s.hike/100,yr);
+    if(k<0){d.inc=inc;d.net=p.ms;d.out=inc-p.ms;d.type='g';d.note='Shaadi ke liye jod rahe ho';bal+=p.ms;}
+    else if(k===0){d.inc=inc;d.out=c.need;d.net=-c.need;d.type='b';d.icon='♥';d.note='Shaadi! '+short(c.need)+' gaya'+(p.loan?', '+short(p.loan)+' ka loan chadha':'');bal=Math.max(0,bal+s.family-c.need);}
+    else{
+      const sp=s.spEarns?V('spIncome',s)*Math.pow(1+s.spHike/100,yr):0,infl=Math.pow(1.06,Math.floor(k/12));
+      const living=V('living',s)*infl,social=(s.inlaw+s.relWed*s.relWedCost+s.trips)/12*infl,emi=(p.loan&&k<=p.n)?p.emi:0;
+      let kid=0,one=0,note='';
+      if(kidK>0&&k>=kidK){kid=K[1]*Math.pow(1.06,yr); if(k===kidK){one=K[0]*Math.pow(1.06,yr);d.icon='☺';note='Bachcha aaya! Delivery '+short(one);}
+        if(k>=kidK+36){kid+=fee*Math.pow(1.1,yr)/12; if(k===kidK+36){one=fee*Math.pow(1.1,yr)*.5;d.icon='✎';note='School admission '+short(one);}}}
+      if(k===1&&s.honey!=='none'){d.icon='✈';note='Honeymoon · '+HONEY[s.honey].n;}
+      if(p.loan&&k===p.n+1){d.icon='★';note='EMI khatam! Aazaadi.';}
+      d.inc=inc+sp;d.emi=emi;d.out=living+social+kid+one+emi;d.net=d.inc-d.out;
+      d.type=d.icon?'b':(d.net<0?'d':emi>0?'r':'g');
+      d.note=note||(d.net<0?'Ghata: kamai se zyada kharcha':emi>0?'EMI kat rahi hai':'Bachat ho rahi hai');
+      bal+=d.net;
+    }
+    d.bal=bal;out.push(d);
+  }
+  const post=out.filter(d=>d.k>0);
+  return {c,p,months:out,red:post.filter(d=>d.emi>0).length,def:post.filter(d=>d.net<0).length,finalBal:bal,worst:post.reduce((a,d)=>d.net<a.net?d:a,post[0]),loanEnd:p.loan?mlabel(s.months+p.n):null};
+}
+const counted=c=>c.lines.reduce((a,l)=>a+(l[0]<=S.max?l[2]:0),0);
+
+/* ---------- sound ---------- */
+let AC=null,MG=null;
+function audio(){if(!S.sound)return null; if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination);}catch(e){AC=null;}} if(AC&&AC.state==='suspended')AC.resume(); return AC;}
+function tone(f,d,type='square',v=.1,when=0,slide=0){if(!S.sound||!AC)return;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.03);}
+let NB=null;
+function noise(d,v=.15,when=0,hp=0){if(!S.sound||!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+  const t=AC.currentTime+when,s=AC.createBufferSource(),g=AC.createGain();s.buffer=NB;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);let n=s;if(hp){const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.connect(f);n=f;}n.connect(g);g.connect(MG);s.start(t,Math.random()*.5,d+.05);}
+let coinN=0,lastSfx={};
+const lim=(k,ms)=>{const n=performance.now();if(n-(lastSfx[k]||0)<ms)return false;lastSfx[k]=n;return true;};
+const SFX={
+  coin(){if(!lim('coin',55))return;const p=Math.pow(1.059,(coinN++%10));tone(988*p,.06,'square',.07);tone(1319*p,.14,'square',.07,.06);},
+  back(){if(lim('back',70))tone(620,.12,'triangle',.09,0,.55);},
+  pop(){if(lim('pop',60))tone(520+Math.random()*200,.05,'sine',.07,0,1.7);},
+  tak(){if(lim('tak',70)){noise(.04,.1,0,2500);tone(280+Math.random()*120,.06,'triangle',.08);}},
+  fall(){if(lim('fall',260)){tone(880,.32,'sawtooth',.05,0,.22);noise(.09,.16,.3);tone(90,.12,'sine',.14,.3,.6);}},
+  boom(){if(lim('boom',400)){noise(.45,.07,0,600);tone(1400,.3,'sine',.03,.02,.5);}},
+  level(){[523,659,784,1047].forEach((f,i)=>tone(f,.13,'square',.08,i*.08));},
+  build(){[196,247,294,392].forEach((f,i)=>tone(f,.09,'triangle',.1,i*.06));noise(.2,.06,0,800);},
+  whoosh(){noise(.9,.07,0,900);tone(300,.9,'sine',.03,0,2.5);},
+  sad(){[392,370,349,311].forEach((f,i)=>tone(f,.22,'triangle',.09,i*.17));},
+  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.14,'square',.08,i*.1));},
+  click(){tone(440,.03,'square',.04);},
+  honk(){if(lim('honk',500)){tone(440,.13,'square',.07);tone(554,.13,'square',.07);tone(440,.2,'square',.07,.2);tone(554,.2,'square',.07,.2);}}
+};
+/* dhol + band loop (original pattern) */
+let beatT=0,beatI=0;
+const RIFF=[0,2,4,7,9,7,4,2, 4,7,9,12,9,7,4,7];
+const PARTY1=[659,0,659,0,784,0,659,587,0,523,0,587,0,659,0,0],PARTY2=[880,0,784,0,659,0,587,523,0,587,0,659,0,523,440,0];
+/* one track per level: tempo and layers rise with the wedding, drop at the bank, peak at the recap */
+const NT=n=>440*Math.pow(2,n/12),_=null;
+const TRK={
+  0:{bpm:84,k:[0,8],h:0,w:'triangle',lv:.035,lead:[0,_,4,_,7,_,4,_,0,_,4,_,7,_,12,_]},
+  1:{bpm:94,k:[0,8],h:4,w:'triangle',lv:.04,lead:[0,_,4,_,7,_,9,_,7,_,4,_,0,_,_,_]},
+  2:{bpm:112,k:[0,3,6,8,11,14],h:2,dhol:1,lead:null},
+  3:{bpm:104,k:[0,6,8],h:2,dhol:1,w:'triangle',lv:.035,lead:[7,_,9,_,7,_,4,_,2,_,4,_,0,_,_,_]},
+  4:{bpm:118,k:[0,3,6,8,11,14],h:2,dhol:1,wob:1,w:'sawtooth',lv:.028,lead:[0,3,5,_,7,_,5,3,0,_,_,_,3,5,_,_]},
+  5:{bpm:128,k:[0,4,8,12],sn:[4,12],h:2,w:'square',lv:.03,bass:[-24,-24,-28,-26],lead:[0,_,7,_,5,_,7,_,10,_,7,_,5,_,3,_]},
+  6:{bpm:80,k:[0,8],h:0,long:1,w:'sawtooth',lv:.028,lead:[7,_,_,9,_,_,7,_,5,_,_,4,_,_,2,_]},
+  7:{bpm:100,k:[0,6,10],h:2,w:'triangle',lv:.04,lead:[4,_,7,_,11,_,7,_,9,_,7,_,4,_,_,_]},
+  8:{bpm:134,k:[0,3,6,8,11,14],sn:[4,12],h:2,dhol:1,w:'sawtooth',lv:.03,bass:[-24,-24,-19,-17],lead:[0,_,4,_,7,_,12,_,11,_,7,_,4,_,7,_]},
+  9:{bpm:70,k:[0,10],h:0,long:1,w:'triangle',lv:.04,bass:[-24,-24,-26,-29],lead:[0,_,_,3,_,_,0,_,-2,_,_,0,_,_,_,_]},
+  10:{bpm:96,k:[0,8],h:4,w:'triangle',lv:.04,lead:[0,_,4,_,7,_,4,_,5,_,9,_,7,_,_,_]},
+  free:{bpm:112,k:[0,4,8,12],h:2,w:'square',lv:.035,lead:[0,_,4,_,7,_,12,_,9,_,7,_,4,_,7,_]}
+};
+function music(){
+  if(!S.sound||!AC){beatT=0;return;}
+  if(!beatT||beatT<AC.currentTime-.3)beatT=AC.currentTime+.05;
+  if(S.step===11){
+    const spb=60/150/4;
+    while(beatT<AC.currentTime+.25){const w=beatT-AC.currentTime,i=beatI%16,bar=(beatI>>4)%4,root=[110,110,87.3,98][bar];
+      if(i%4===0)tone(150,.16,'sine',.24,w,.3);
+      if(i===4||i===12){noise(.09,.1,w,1500);tone(190,.07,'triangle',.06,w);}
+      if(i%4===2)noise(.03,.045,w,6000);
+      if([0,3,6,8,11,14].includes(i))tone(root,.11,'sawtooth',.07,w);
+      const n=(bar%2?PARTY2:PARTY1)[i];if(n)tone(n,.1,'square',.04,w);
+      beatI++;beatT+=spb;}
+    return;}
+  let T=TRK[S.step]||TRK[0],bpm=T.bpm;
+  if(S.step===9&&!plan(S).loan)T=TRK.free,bpm=T.bpm;
+  if(S.step===4)bpm+={none:-22,basic:0,premium:8,top:18}[S.daaru];
+  if(S.step===5)bpm+=(S.e_dj?0:-18)+(S.e_live?6:0);
+  const spb=60/bpm/4,quiet=S.step===4&&S.daaru==='none';
+  while(beatT<AC.currentTime+.25){
+    const w=beatT-AC.currentTime,i=beatI%16,bar=(beatI>>4)%4;
+    if(T.k.includes(i))tone(T.dhol?120:140,.16,'sine',quiet?.08:.2,w,.4);
+    if(T.dhol&&!quiet&&i%2===1){noise(.035,.05,w,3500);tone(420,.04,'triangle',.05,w);}
+    if(T.sn&&T.sn.includes(i)){noise(.09,.09,w,1500);tone(190,.07,'triangle',.05,w);}
+    if(T.h&&i%T.h===(T.h>>1))noise(.03,.035,w,6000);
+    if(T.bass&&(i===0||i===6||i===10))tone(NT(T.bass[bar]),.14,'sawtooth',.06,w);
+    const n=T.lead&&!quiet?T.lead[i]:null;
+    if(n!=null)tone(NT(n-(T.long?0:0))*(T.wob?1+.025*Math.sin(beatI*.9):1),T.long?.42:.15,T.w,T.lv,w);
+    beatI++;beatT+=spb;
+  }
+}
+setInterval(music,90);
+
+/* ---------- stage: one long street; the camera moves shot by shot ---------- */
+const cv=$('#stage'),cx=cv.getContext('2d'),GY=100,VH=144,INK='#1d1530';
+let VW=256,K=4;
+function fit(){const r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);K=cv.height/VH;VW=cv.width/K;}
+if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
+addEventListener('resize',fit);
+const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h);};
+const disc=(x,y,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(x,y,Math.max(.1,r),0,6.283);cx.fill();};
+const dot=disc;
+const ln=(pts,c,w=1.5)=>{cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)cx.lineTo(pts[i],pts[i+1]);cx.stroke();};
+const poly=(pts,c)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)cx.lineTo(pts[i],pts[i+1]);cx.closePath();cx.fill();};
+const text=(s,x,y,c,sz=6,al='left')=>{cx.fillStyle=c;cx.font='800 '+sz+'px "Baloo 2",sans-serif';cx.textBaseline='top';cx.textAlign=al;cx.fillText(s,x,y-1);cx.textAlign='left';};
+const lerp=(a,b,u)=>a+(b-a)*u,ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,back=u=>1+2.4*Math.pow(u-1,3)+1.4*Math.pow(u-1,2);
+const hash=n=>{const x=Math.sin(n*127.1+3.7)*43758.5453;return x-Math.floor(x);};
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+const HOME=30,PHX=470,VC=740,BANK=905,SCH=152,PX=2000,RY=131;
+const SHIRT=['#ff4d97','#ffb627','#58a6ff','#3fd47f','#c084fc','#ff7a59','#f4f1ea','#22d3ee'],DARKS=['#2b2140','#1f2a44','#3b2f2f'];
+const mk=o=>({x:0,y:0,shirt:pick(SHIRT),pants:pick(DARKS),hair:'#1b1320',ph:rnd(0,6),fall:0,dance:true,style:Math.random()*3|0,...o});
+const Wd={t:0,guests:[],baraat:[],coins:[],parts:[],foods:[],flashes:[],bub:null,nextBub:2,bp:0,houseH:0,houseL:-1,vr:0,ven:null,seq:null,pulse:0,fade:0,flashA:0,tierFrom:'t1',tierMix:1,swagL:-1,paR:0,nextFw:0,nextFlash:0,flow:0,sky:[[124,198,255],[255,226,184]],lawArr:0};
+const cam={x:150,y:66,z:1};
+const groom=mk({shirt:'#f6e7c1',turban:'#ff4d97',x:102,y:119,style:0}),bride=mk({shirt:'#d81b60',pants:'#c2185b',skirt:true,veil:'#ff4d6d',x:545,y:119,style:0});
+const NPC={halwai:mk({shirt:'#f4f1ea',cap:1,dance:false,stir:1}),barman:mk({shirt:'#22d3ee',dance:false,shake:1}),photo:mk({shirt:'#58a6ff',dance:false,camera:1}),
+  pandit:mk({shirt:'#ff8c1a',sit:1,dance:false,bald:1,flip:1}),banker:mk({shirt:'#3d405b',tie:1,dance:false,flip:1}),
+  ma:mk({shirt:'#c084fc',pants:'#a855f7',skirt:true,hair:'#9a9aa6',dance:false}),pa:mk({shirt:'#f4f1ea',hair:'#9a9aa6',dance:false}),
+  bro1:mk({shirt:'#3fd47f',hold:1,dance:false}),bro2:mk({shirt:'#58a6ff',hold:1,dance:false,flip:1})};
+const BAR_OFF=[[16,-2,'dhol'],[28,3,'horn'],[38,-3,'dhol'],[-14,2],[-24,-3],[-34,3],[-44,-1],[-54,4],[-22,6],[-64,0]];
+Wd.baraat=BAR_OFF.map(o=>mk({ox:o[0],oy:o[1],item:o[2],drink:!o[2],turban:Math.random()<.5?pick(['#ff4d97','#ffb627','#ff7a59']):null}));
+const BUB={2:['Itne log?','Kursi kam pad gayi!','Shamiana tight hai'],3:['Paneer aur do!','Gulab jamun kahan hai?','Roti garam lao!'],4:['Ek peg aur!','Naagin dhun bajao!','Main bilkul theek hoon'],
+  5:['DJ wale babu!','Ek photo idhar bhi!','Gaana badlo!'],6:['Nazar na lage!','Kitna sona hai!','Kya jodi hai!'],8:['Badhai ho!','Lifafa kahan dena hai?','Khana lag gaya?'],
+  9:['Yahan sign kijiye','Aur yahan bhi'],10:['Khushkhabri kab?','Beta, chai banao','Hum 10 din rukenge']};
+const SKYL={0:[[124,198,255],[255,226,184]],1:[[96,200,235],[214,244,196]],2:[[74,44,122],[255,154,98]],3:[[122,38,64],[255,176,84]],4:[[38,18,92],[196,58,150]],5:[[12,10,52],[36,44,128]],6:[[78,10,66],[214,74,122]],8:[[34,8,44],[164,70,30]],9:[[150,200,236],[236,236,226]],10:[[104,186,250],[255,222,170]],11:[[58,38,120],[255,160,110]]};
+const DRY=['Daaru nahi hai?','Bas jaljeera?','Main ghar ja raha hoon'];
+
+const VST=()=>Wd.recap?Wd.recap.lv:S.step;
+const REC=[[1,1.8],[2,4.5,1],[2,2.4],[3,2.4],[4,2.6],[5,2.2],[6,2.4],[7,2.2],[8,2.6],[9,2.2],[10,2.6]];
+function recapNext(){const r=Wd.recap;r.i=(r.i+1)%REC.length;const sg=REC[r.i];r.lv=sg[0];r.t=sg[1];Wd.fade=.75;Wd.snap=true;Wd.bub=null;Wd.nextBub=Wd.t+.5;
+  Wd.seq=sg[2]?{n:'rishta',t:0,cx:cam.x}:null;if(sg[2])SFX.honk();if(sg[0]>=3)Wd.bp=1;if(sg[0]===3)dropFood();if(sg[0]===6){const d=vdim();bride.x=d.mx-46;bride.y=112;}
+  const c=$('#cap');c.textContent=recapCaption(r.i);c.hidden=false;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');syncWorld();}
+function recapStart(){Wd.recap={i:-1,t:0,lv:1};recapNext();}
+function vdim(){const vw=clamp(110+S.guests/8,120,190);return {vx:VC-vw/2,vw,mx:VC+vw/2-24};}
+function scene(){
+  const st=VST(),d=vdim(),wed=st>=2&&st<=8;
+  const drunk=st>=4?({none:0,basic:.35,premium:.65,top:1}[S.daaru]*(.4+S.drinkers/100)):0;
+  const sky=st<=1?'day':st<=4?'dusk':st===7?(S.honey==='none'?'night':(S.honey==='manali'||S.honey==='europe')?'day':'dusk'):st<=8?'night':st===11?'dusk':'day';
+  return {st,wed,vx:d.vx,vw:d.vw,mx:d.mx,sky,gN:wed?clamp(Math.round(S.guests/16)+4,6,40):0,drunk,
+    lights:wed&&st>=5,dj:wed&&st>=5&&S.e_dj,pyro:wed&&st>=5&&st!==7&&(S.e_pyro||st===8),
+    photo:wed&&st>=5&&S.photo!=='none',drone:wed&&st>=5&&(S.photo==='cine'||S.photo==='premium'),
+    decor:{basic:1,floral:2,theme:3,designer:4}[S.decor],gh:S.role==='groom'?HOME:PHX,bh:S.role==='groom'?PHX:HOME};
+}
+function shot(){
+  const st=VST(),d=vdim(),q=Wd.seq,t=Wd.t;
+  if(q)return {x:q.cx,y:98,w:150,h:80};
+  switch(st){
+    case 0:return {x:150,y:66,w:280-24*Math.sin(t*.25),h:120};
+    case 1:return {x:84,y:86,w:140,h:82};
+    case 2:return {x:VC,y:68,w:d.vw+74,h:124};
+    case 3:return {x:d.vx+56,y:84,w:128,h:90};
+    case 4:return {x:d.vx+74,y:102,w:176,h:90};
+    case 5:return {x:VC,y:64,w:d.vw+64,h:130};
+    case 6:return {x:d.mx-12,y:98,w:92,h:60};
+    case 7:return S.honey!=='none'?{x:PX,y:76,w:170,h:106}:{x:d.vx+60,y:102,w:170,h:90};
+    case 8:return {x:d.mx-4,y:90,w:118,h:78};
+    case 9:return {x:BANK+14,y:92,w:124,h:80};
+    case 10:return {x:124,y:80,w:216,h:110};
+    default:return {x:250,y:58,w:520+30*Math.sin(t*.2),h:150};
+  }
+}
+function houseLevel(){
+  if(VST()>=10){const inc=S.income+(S.spEarns?V('spIncome'):0);let l=inc>=3e5?4:inc>=1.5e5?3:inc>=7e4?2:1;if(VST()>=11&&PJ&&PJ.finalBal<0)l=Math.max(0,l-1);return l;}
+  const s=S.savings;return s>=2e6?4:s>=8e5?3:s>=3e5?2:s>=1e5?1:0;
+}
+let PJ=null;
+const hero=()=>S.role==='groom'?groom:bride,partner=()=>S.role==='groom'?bride:groom;
+const toScreen=(x,y)=>[(x-cam.x)*cam.z+VW/2,(y-cam.y)*cam.z+VH/2];
+function burst(x,y,n,cols,sp=30){for(let i=0;i<n;i++){const a=rnd(0,6.28),v=rnd(sp*.3,sp);Wd.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.5,1.1),c:pick(cols),g:22});}}
+function hearts(x,y,n){for(let i=0;i<n;i++)Wd.parts.push({x:x+rnd(-6,6),y:y+rnd(-3,3),vx:rnd(-5,5),vy:rnd(-16,-8),life:rnd(.9,1.6),c:'#ff4d97',g:0,heart:1});}
+function coinsFly(n,toHud){const h=hero(),p=toScreen(h.x,h.y-14*1.45),sx=clamp(p[0],10,VW-10),sy=clamp(p[1],20,VH-6);
+  for(let i=0;i<n;i++)Wd.coins.push({t:-i*.045,d:rnd(.45,.7),toHud,sx:toHud?sx+rnd(-4,4):18,sy:toHud?sy:16,ex:toHud?18:sx,ey:toHud?16:sy,cx:rnd(VW*.2,VW*.6),cy:rnd(-10,VH*.3)});}
+function syncWorld(){
+  const sc=scene(),G=Wd.guests;
+  while(G.length<sc.gN){const w=Math.random()<.5,x=rnd(0,1),y=rnd(105,119);G.push(mk({fx:x,x:0,y,hy:y,skirt:w,pants:w?pick(SHIRT):pick(DARKS),hair:w?'#1b1320':pick(['#1b1320','#3b2a1a']),drink:Math.random()<.45,born:Wd.t+G.length*.03+(Wd.vr<1?.7:0)}));}
+  if(G.length&&G[G.length-1].born>Wd.t)SFX.pop();
+  if(G.length>sc.gN)G.length=sc.gN;
+  const hl=houseLevel();if(hl!==Wd.houseL){if(Wd.houseL>=0&&hl>Wd.houseL){SFX.build();burst(HOME+16,GY-6,16,['#d9c7a3','#fff','#b9a9e0'],26);}Wd.houseL=hl;}
+}
+function dropFood(){
+  const m=MENU[S.menu],veg=['#e8c98a','#e0a526','#f08a3c','#fafafa','#7a3b12','#f3f3e8','#6cc24a','#c96f2b','#f0d9a8','#ff8c1a','#fff2b3','#ffd27a','#f5f5f5','#ffc0d9'];
+  const nv=['#e8c98a','#e0a526','#8b3a1a','#fafafa','#7a3b12','#e2571d','#6cc24a','#a0461f','#e8b23a','#ff8c1a','#fff2b3','#ffd27a','#f5f5f5','#ffc0d9'];
+  const cols=(S.nonveg?nv:veg).slice(0,m.k+(S.fx_live?1:0)+(S.fx_dessert?1:0));
+  Wd.foods=cols.map((c,i)=>{const ring=i<6?0:1,n=ring?Math.max(1,cols.length-6):Math.min(6,cols.length),a=(ring?i-6:i)/n*6.283+ring*.4,r=ring?15.5:7.5;
+    return {c,dx:Math.cos(a)*r,dy:Math.sin(a)*r,y:-70,t0:Wd.t+.5+i*.14,done:false};});
+}
+function stageEnter(st,prev){
+  const d=vdim();
+  Wd.recap=null;$('#cap').hidden=true;
+  if(st===2&&prev===1){Wd.seq={n:'rishta',t:0,cx:cam.x};SFX.honk();}else Wd.seq=null;
+  if(st===11)recapStart();
+  if(st===3)dropFood();
+  if(st===6&&prev===5){bride.x=d.mx-60;bride.y=112;}
+  if(st===7)SFX.whoosh();
+  if(st===8){for(let i=0;i<5;i++)setTimeout(()=>burst(rnd(d.vx,d.vx+d.vw),rnd(8,44),20,['#ff4d97','#ffb627','#58a6ff','#3fd47f','#fff'],36),i*180);}
+  Wd.nextBub=Wd.t+1.6;Wd.bub=null;
+  const tl=$('#title');tl.textContent=st===0?'':st>=11?'REPORT CARD':'LEVEL '+st+' · '+LEVELS[st].toUpperCase();tl.classList.remove('go');void tl.offsetWidth;if(st>0)tl.classList.add('go');
+}
+function stageChange(k,old){
+  if(k==='tier'){Wd.tierFrom=old;Wd.tierMix=0;Wd.pulse=1.1;SFX.whoosh();}
+  if(k==='style'||k==='venue')Wd.pulse=Math.max(Wd.pulse,.01);
+  if(k==='honey'){Wd.fade=1;SFX.whoosh();}
+  if(k==='role'){const g=scene();groom.x=g.gh+72;bride.x=g.bh+72;}
+}
+function moveTo(p,g,dt,sp=44){if(!g)return;const dx=g[0]-p.x,dy=g[1]-p.y,d=Math.hypot(dx,dy);if(d>130){p.x=g[0];p.y=g[1];p.walk=false;}else if(d>1){const v=Math.min(d,sp*dt);p.x+=dx/d*v;p.y+=dy/d*v;p.walk=true;}else p.walk=false;}
+function update(dt){
+  if(Wd.recap){Wd.recap.t-=dt;if(Wd.recap.t<=0)recapNext();}
+  const sc=scene(),t=Wd.t,st=sc.st,q=Wd.seq,H=hero(),P=partner();
+  // camera
+  const sh=shot();let w=sh.w;if(Wd.pulse>0){w*=1+.9*Math.sin(Math.PI*clamp(Wd.pulse/1.1,0,1));Wd.pulse-=dt;}
+  const tz=Math.min(VW/w,VH/sh.h);sh.y=Math.min(sh.y,145-VH/(2*tz));
+  if(Math.abs(sh.x-cam.x)>700){cam.x=sh.x;cam.y=sh.y;cam.z=tz*1.2;Wd.fade=1;}
+  if(Wd.snap){cam.x=sh.x;cam.y=sh.y;cam.z=tz*1.14;Wd.snap=false;}
+  const a=1-Math.exp(-dt*(q?6:3));cam.x+=(sh.x-cam.x)*a;cam.y+=(sh.y-cam.y)*a;cam.z*=Math.pow(tz/cam.z,1-Math.exp(-dt*3));
+  Wd.fade=Math.max(0,Wd.fade-dt*2.4);Wd.flashA=Math.max(0,Wd.flashA-dt*5);Wd.tierMix=Math.min(1,Wd.tierMix+dt*1.3);
+  const tg=(st!==7&&SKYL[st])||{day:[[124,198,255],[255,226,184]],dusk:[[74,44,122],[255,154,98]],night:[[18,10,46],[58,31,102]]}[sc.sky],sa=1-Math.exp(-dt*(Wd.recap?9:2.5));
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++)Wd.sky[i][j]+=(tg[i][j]-Wd.sky[i][j])*sa;
+  // venue rises / sinks
+  if(!sc.wed||q){Wd.vr=0;Wd.ven=S.venue;}
+  else if(Wd.ven!==S.venue){Wd.vr-=dt*4;if(Wd.vr<=0){Wd.vr=0;Wd.ven=S.venue;}}
+  else if(Wd.vr<1){const b=Wd.vr;Wd.vr=Math.min(1,Wd.vr+dt*1.4);if(b<.75&&Wd.vr>=.75){SFX.build();burst(VC,GY-2,22,['#d9c7a3','#fff','#b9a9e0'],44);}}
+  Wd.houseH+=(houseLevel()-Wd.houseH)*Math.min(1,dt*4);
+  // the couple
+  const gs=sc.gh+72,bs=sc.bh+72,dir=bs>gs?1:-1;let gt=null,bt=null;
+  groom.hide=bride.hide=false;groom.ride=false;groom.mood=bride.mood='';groom.dance=bride.dance=true;groom.flip=bride.flip=false;
+  const oi=Object.keys(OUTFIT).indexOf(S.outfit);groom.lux=bride.lux=st>=6?oi:0;bride.gold=st>=6?S.gold:0;groom.mala=bride.mala=st>=6&&st<=8&&!bride.walk&&!(st===7&&S.honey!=='none');
+  const swf=v=>v<40000?0:v<80000?1:v<150000?2:v<300000?3:4,civ=(st<=1||st>=9)&&!q,hs=swf(S.income);
+  H.swag=civ?hs:0;P.swag=civ?(st>=10&&S.spEarns?swf(V('spIncome')):1):0;
+  groom.turban=civ?null:'#ff4d97';groom.shirt=civ?(groom.swag>=2?'#1f2a44':'#58a6ff'):'#f6e7c1';bride.veil=civ?null:'#ff4d6d';bride.pants=civ&&bride.swag>=2?'#7b2cbf':'#c2185b';
+  if(hs!==Wd.swagL){if(Wd.swagL>=0&&hs>Wd.swagL&&civ){SFX.level();burst(H.x,H.y-22,14,['#ffe66b','#fff','#ffb627'],24);}Wd.swagL=hs;}
+  if(q){q.t+=dt;const u=ease(clamp(q.t/3.2,0,1)),a0=gs+14*dir,b0=bs-36*dir;q.carX=lerp(a0,b0,u);q.dir=dir;q.cx=q.carX+12*dir;
+    if(q.t<3.3){groom.hide=true;groom.x=q.carX;groom.y=119;}else gt=[bs-13*dir,119];
+    bt=[bs,119];bride.dance=q.t>4.2;groom.dance=q.t>4.2;
+    if(q.t<3.2&&Math.random()<dt*16)Wd.parts.push({x:q.carX-18*dir,y:RY+1,vx:-12*dir,vy:rnd(-7,-1),life:.6,c:'rgba(255,255,255,.55)',g:0});
+    if(q.t>4.2&&!q.h){q.h=1;hearts(bs-6*dir,92,8);SFX.level();}
+    if(q.t>5.4)Wd.seq=null;
+  }
+  else if(st<=1){gt=[gs,119];bt=[bs,119];}
+  else if(st<=5){groom.ride=true;groom.hide=st===3;bride.hide=true;bride.x=sc.mx-60;bride.y=112;}
+  else if(st===6){gt=[sc.mx-8,112];bt=[sc.mx+7,112];}
+  else if(st===7){if(S.honey==='none'){groom.hide=bride.hide=true;}else{gt=[PX-8,117];bt=[PX+8,117];}}
+  else if(st===8){const an=t*1.15;groom.x=sc.mx+Math.cos(an)*10;groom.y=113+Math.sin(an)*3.6;bride.x=sc.mx+Math.cos(an-1.1)*10;bride.y=113+Math.sin(an-1.1)*3.6;groom.walk=bride.walk=true;groom.flip=Math.sin(an)>0;bride.flip=Math.sin(an-1.1)>0;}
+  else if(st===9){const pl=PJ&&PJ.p;if(H===groom){gt=[BANK-14,121];bt=[HOME+86,120];}else{bt=[BANK-14,121];gt=[HOME+86,120];}
+    H.dance=!(pl&&pl.loan);H.mood=pl&&pl.loan?(pl.rejected||pl.emiPct>40?'sad':'ok'):'cool';}
+  else{const hx=HOME+70;if(H===groom){gt=[hx,120];bt=[hx+17,120];}else{bt=[hx,120];gt=[hx+17,120];}}
+  moveTo(groom,gt,dt,st===6?26:44);moveTo(bride,bt,dt,st===6?20:44);
+  // baraat
+  Wd.bp=sc.wed&&!q?Math.min(1,Wd.bp+dt/3.4):0;
+  const lead=[sc.vx-150+190*ease(Wd.bp),RY+(1-Wd.bp)*9];
+  if(groom.ride){groom.x=lead[0];groom.y=lead[1];groom.walk=false;}
+  const dry=st===4&&S.daaru==='none',nag=st>=4&&st<=5&&S.daaru==='top'&&Wd.bp>=1;
+  Wd.baraat.forEach((p,i)=>{p.x=lead[0]+p.ox*1.3;p.y=lead[1]+p.oy;p.walk=Wd.bp<1&&sc.wed;p.dance=!dry;p.bored=dry&&!p.item;p.naagin=nag&&i===5;p.been=nag&&i===6;});
+  Wd.guests.forEach((p,i)=>{p.x=sc.vx+10+p.fx*(sc.mx-sc.vx-(st===6||st===8?56:44));p.y=p.hy;p.walk=false;p.eat=st===3&&i%3===0;
+    if(st===3)p.x=sc.vx+104+p.fx*Math.max(10,sc.mx-sc.vx-150);
+    if(st===4&&p.x>sc.vx+64&&p.x<sc.vx+116)p.x+=52;
+    if(st===3&&i<5){p.x=sc.vx+12+((t*9+i*18)%92);p.y=113+(i%2)*2;p.walk=true;p.eat=true;}});
+  const drinkers=[...Wd.baraat,...Wd.guests].filter(p=>p.drink&&!p.naagin&&!p.been);
+  drinkers.forEach(p=>{if(p.fall>0){p.fall-=dt;p.fallA=(p.fallA||0)+dt;}else if(sc.drunk>0&&Wd.bp>=1&&Math.random()<sc.drunk*.14*dt){p.fall=rnd(1.6,3.2);p.fallA=0;SFX.fall();}});
+  if(!sc.drunk)drinkers.forEach(p=>p.fall=0);
+  // particles, coins, food
+  Wd.coins=Wd.coins.filter(c=>{c.t+=dt;if(c.t>=c.d){if(!c.quiet)(c.toHud?SFX.coin():SFX.back());return false;}return true;});
+  Wd.parts=Wd.parts.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;return p.life>0;});
+  Wd.foods.forEach(f=>{if(f.done||t<f.t0)return;f.y+=dt*170;if(f.y>=0){f.y=0;f.done=true;if(st===3)SFX.tak();}});
+  if(!RM&&sc.pyro&&t>Wd.nextFw){Wd.nextFw=t+rnd(.8,1.9);burst(rnd(sc.vx-10,sc.vx+sc.vw+10),rnd(6,42),18,[pick(['#ff4d97','#ffb627','#58a6ff','#3fd47f','#fff'])],34);SFX.boom();}
+  if(!RM&&sc.photo&&t>Wd.nextFlash){Wd.nextFlash=t+(st===6?rnd(1.6,2.6):rnd(.5,1.2));if(st===6){Wd.flashA=.55;SFX.tak();}else Wd.flashes.push({x:rnd(sc.vx+6,sc.mx),y:rnd(84,108),life:.12});}
+  Wd.flashes=Wd.flashes.filter(f=>(f.life-=dt)>0);
+  if(st===8&&!RM&&Math.random()<dt*9)Wd.parts.push({x:sc.mx+rnd(-34,34),y:70,vx:rnd(-4,4),vy:rnd(6,14),life:2.2,c:pick(['#ff8c1a','#ff4d97','#ffcf40']),g:2});
+  if(st===7&&S.honey!=='none'&&!RM&&Math.random()<dt*2.5)hearts(PX,98,1);
+  if(st===8&&S.gift!=='none'&&!RM&&Wd.guests.length&&Math.random()<dt*1.6){const gs2=pick(Wd.guests);Wd.parts.push({x:gs2.x,y:gs2.y-24,vx:(sc.mx-gs2.x)/1.2,vy:-26,life:1.2,c:'#fff',g:44,env:1});}
+  if(st===3&&!RM&&Math.random()<dt*7)Wd.parts.push({x:sc.vx+15+rnd(-3,3),y:93,vx:rnd(-2,2),vy:rnd(-12,-7),life:1,c:'rgba(255,255,255,.45)',g:0});
+  // money flow after the wedding
+  if(st>=9&&PJ&&PJ.p){Wd.flow-=dt;if(Wd.flow<=0){const hp=toScreen(H.x,H.y-20),loan=PJ.p.loan;Wd.flow=loan?.6:1;
+    if(loan){const e=st===9?toScreen(BANK+26,90):[VW+8,VH*.45];Wd.coins.push({t:0,d:1,quiet:1,toHud:1,sx:hp[0],sy:hp[1],ex:e[0],ey:e[1],cx:(hp[0]+e[0])/2,cy:hp[1]-40});}
+    else{const e=toScreen(HOME+16,88);Wd.coins.push({t:0,d:.8,quiet:1,toHud:1,sx:e[0]+rnd(-20,20),sy:-6,ex:e[0],ey:e[1],cx:e[0],cy:20});}}}
+  // in-laws visit loop
+  if(st===10&&S.inlaw>0){const u=(t%10)/10;if(u>.3&&u<.34&&t-Wd.lawArr>2){Wd.lawArr=t;SFX.honk();for(let i=0;i<3;i++)Wd.parts.push({x:H.x,y:H.y-20,vx:rnd(16,30),vy:rnd(-30,-18),life:1.1,c:pick(['#ff4d97','#58a6ff','#ffb627']),g:40,gift:1});}}
+  // speech bubbles
+  if(Wd.bub&&t>Wd.bub.until)Wd.bub=null;
+  if(!q&&t>Wd.nextBub&&BUB[st]){Wd.nextBub=t+rnd(2.8,4.2);let who=null;
+    if(st===4)who=pick(Wd.baraat.filter(p=>!p.item&&!p.naagin&&!(p.fall>0)));else if(st===9)who=NPC.banker;else if(st===10)who=(t%10)/10>.34&&(t%10)/10<.75&&S.inlaw>0?NPC.ma:null;
+    else if(st===6||st===8)who=pick(Wd.guests.filter(p=>Math.abs(p.x-sc.mx)<60))||null;else who=pick(Wd.guests.slice(5))||null;
+    let txt=pick(st===4&&S.daaru==='none'?DRY:BUB[st]);if(st===8&&Wd.paR>.3&&Math.random()<.65){who=NPC.pa;txt=pick(['Mera PF!','FD tod di maine','Retirement gaya mera']);}
+    if(who)Wd.bub={p:who,txt,until:t+2};}
+}
+
+/* ----- drawing: stick people ----- */
+const PS=1.45,pl=(pts,c,w=1.5)=>{ln(pts,INK,w+.9);ln(pts,c,w);};
+function noggin(hx,hy,p,mood){
+  cx.fillStyle=p.face||'#fff';cx.strokeStyle=INK;cx.lineWidth=.6;cx.beginPath();cx.arc(hx,hy,3.1,0,6.283);cx.fill();cx.stroke();
+  if(mood==='x'){ln([hx-1.9,hy-1.2,hx-.7,hy],INK,.5);ln([hx-.7,hy-1.2,hx-1.9,hy],INK,.5);ln([hx+.7,hy-1.2,hx+1.9,hy],INK,.5);ln([hx+1.9,hy-1.2,hx+.7,hy],INK,.5);ln([hx-1,hy+1.6,hx+1,hy+1.6],INK,.5);}
+  else if(mood==='drunk'){ln([hx-1.9,hy-.6,hx-.6,hy-.6],INK,.55);ln([hx+.6,hy-.6,hx+1.9,hy-.6],INK,.55);dot(hx-1.9,hy+.8,.8,'rgba(255,77,151,.6)');dot(hx+1.9,hy+.8,.8,'rgba(255,77,151,.6)');ln([hx-1.2,hy+1.7,hx-.4,hy+1.3,hx+.4,hy+1.8,hx+1.2,hy+1.4],INK,.5);}
+  else if(mood==='cool'){cx.fillStyle=INK;cx.fillRect(hx-2.7,hy-1.5,5.4,1.6);cx.strokeStyle=INK;cx.lineWidth=.5;cx.beginPath();cx.arc(hx,hy+.6,1.4,.2,2.94);cx.stroke();}
+  else if(mood==='angry'){dot(hx-1.1,hy-.3,.5,INK);dot(hx+1.1,hy-.3,.5,INK);ln([hx-2.3,hy-2.1,hx-.5,hy-1.2],INK,.65);ln([hx+2.3,hy-2.1,hx+.5,hy-1.2],INK,.65);cx.strokeStyle=INK;cx.lineWidth=.55;cx.beginPath();cx.arc(hx,hy+2.5,1.4,3.6,5.82);cx.stroke();for(let i=0;i<2;i++){const u=(Wd.t*1.6+i*.5)%1;dot(hx+(i?3.8:-3.8),hy-3-u*3.5,.5+u*.8,'rgba(255,255,255,'+(.8-u*.8)+')');}}
+  else{dot(hx-1.1,hy-.5,.5,INK);dot(hx+1.1,hy-.5,.5,INK);cx.strokeStyle=INK;cx.lineWidth=.5;cx.beginPath();
+    if(mood==='sad'){cx.arc(hx,hy+2.4,1.3,3.6,5.82);cx.stroke();dot(hx-2.1,hy+.9,.45,'#58a6ff');dot(hx+3.6,hy-3,.6,'#58a6ff');dot(hx+4.3,hy-.8,.5,'#58a6ff');}else{cx.arc(hx,hy+.5,1.3,.25,2.9);cx.stroke();}}
+  if(p.tie){cx.strokeStyle=INK;cx.lineWidth=.35;cx.strokeRect(hx-2.3,hy-1.4,2,1.6);cx.strokeRect(hx+.3,hy-1.4,2,1.6);}
+  if(p.cap){cx.fillStyle='#fff';cx.fillRect(hx-2.6,hy-5.8,5.2,3.2);dot(hx-1.6,hy-6,1.5,'#fff');dot(hx,hy-6.6,1.7,'#fff');dot(hx+1.6,hy-6,1.5,'#fff');}
+  else if(p.turban){cx.fillStyle=p.turban;cx.beginPath();cx.arc(hx,hy-1.2,3.5,3.3,6.12);cx.fill();cx.fillRect(hx+2.3,hy-2,1.2,3.6);if(p.lux>=2){ln([hx,hy-4.6,hx+.8,hy-7.6],'#fff',.7);dot(hx,hy-4.4,.75,'#3fd47f');}}
+  else if(p.veil){cx.strokeStyle=p.veil;cx.lineWidth=1.3;cx.lineCap='round';cx.beginPath();cx.arc(hx,hy,3.7,2.6,6.83);cx.stroke();ln([hx-3.4,hy+1.4,hx-3.9,hy+6.5],p.veil,1.2);ln([hx+3.4,hy+1.4,hx+3.9,hy+6.5],p.veil,1.2);dot(hx,hy-2.5,.6,'#ffd24a');if(p.lux>=1)ln([hx-2.4,hy-2.4,hx,hy-3.2,hx+2.4,hy-2.4],'#ffd24a',.45);}
+  else if(p.skirt){cx.fillStyle=p.hair;cx.beginPath();cx.arc(hx,hy-.6,3.25,3.35,6.07);cx.fill();dot(hx+2.6,hy-2.7,1.2,p.hair);}
+  else if(!p.bald){cx.fillStyle=p.hair;cx.beginPath();cx.arc(hx,hy-.9,3.15,3.6,5.82);cx.fill();if((p.swag||0)>=3)dot(hx+1.3,hy-3.5,1.35,p.hair);}
+  if(p.bald)ln([hx,hy-2.6,hx,hy-1.2],'#e11',.6);
+}
+function pose(p,col,s,active,dr,mood,t){
+  const lx=p.lux||0;
+  if(p.sit){pl([0,-4,-3.4,-1.6,1.6,-.6],col);pl([0,-4,3.4,-1.6,-1.6,-.6],col);cx.translate(0,2);}
+  else if(!p.ride){
+    if(p.skirt){const w=4.3+lx*.45;
+      if(lx>=3)poly([-1,-6,-w-5.5,-.3,-w,-.8],p.pants);
+      poly([0,-7.6,-w,-.8,w,-.8],p.pants);
+      if(lx>=1)ln([-w,-1,w,-1],'#ffd24a',.7);
+      if(lx>=2)for(let i=-1;i<=1;i++)dot(i*1.7,-3.3,.38,'#ffd24a');
+      pl([-1.5,-.8,-1.5,0],col,1);pl([1.5,-.8,1.5,0],col,1);}
+    else{const k=p.walk?s*2.6:active?s*1.1:0;pl([0,-6,-1.8-k,-3,-2-k*1.3,0],col);pl([0,-6,1.8+k,-3,2+k*1.3,0],col);}
+  }
+  const sw=p.swag||0;
+  pl([0,p.ride?-7:-6,0,-12],col,1.9+((lx||sw>=2)&&!p.skirt?.7:0));
+  if(lx>=1&&!p.skirt)ln([-1.7,-11.6,1.7,-6.8],'#c2185b',.9);
+  if(sw>=2&&!p.skirt&&!lx){ln([-1.3,-12.1,0,-9.4,1.3,-12.1],'#fff',.7);ln([0,-11.3,0,-8.2],'#e11',.9);}
+  else if(sw===1&&!p.skirt&&!lx)ln([-1.2,-12.1,0,-11,1.2,-12.1],'#fff',.6);
+  if(sw>=2&&p.skirt&&!p.veil){R(3.8,-7.6,2.8,2.4,'#ffb627');ln([4.2,-7.6,5.2,-9.4,6.2,-7.6],'#ffb627',.5);}
+  if(sw>=4)ln([-1.8,-11.7,0,-9.9,1.8,-11.7],'#ffd24a',.7);
+  const up=(a,b)=>{pl([0,-11,-3.2,-12.5-a,-4.6,-16.5-a*.8],col);pl([0,-11,3.2,-12.5-b,4.6,-16.5-b*.8],col);};
+  if(p.eat){pl([0,-11,2.5,-8.5,5,-9.2],col);pl([0,-11,-2.5,-8,-1,-6],col);ln([3.6,-9.5,7.8,-9.5],'#f4f1ea',1);dot(5.7,-10.4,.9,'#ff8c1a');}
+  else if(p.item==='dhol'){pl([0,-11,3,-9+s,4,-7],col);pl([0,-11,-2,-8,2,-6-s],col);R(2,-8.5,6,4,'#a0522d');R(2,-8.5,1,4,'#f5deb3');R(7,-8.5,1,4,'#f5deb3');}
+  else if(p.item==='horn'){pl([0,-11,3,-12,4.5,-14.5],col);pl([0,-11,2.5,-10,4.5,-13.5],col);ln([3.5,-14.5,8,-15.5],'#ffd24a',1.1);poly([8,-17.4,10.2,-15.6,8,-13.8],'#ffd24a');}
+  else if(p.ride){pl([0,-11,3,-8.5,5,-8],col);pl([0,-11,-2,-8,-1,-6.5],col);}
+  else if(p.been){pl([0,-11,2.5,-13.5,3.2,-16],col);pl([0,-11,3.5,-12.5,3.6,-15.6],col);ln([3.3,-16,7.5,-13+s],'#a0522d',1.1);dot(8,-12.6+s,1.2,'#d9892b');}
+  else if(p.shake){const k=Math.sin(t*18)*1.2;pl([0,-11,3,-13,4,-16+k],col);pl([0,-11,-2.6,-8,-3,-5.5],col);R(3.2,-19.6+k,1.9,3.6,'#c9d1d9');}
+  else if(p.camera){pl([0,-11,2.4,-12.5,3.4,-14.8],col);pl([0,-11,3,-11,4.2,-13.8],col);R(2.8,-17.2,4.2,3,'#222');dot(7,-15.7,1,'#58a6ff');}
+  else if(p.hold){pl([0,-11,-1,-14,-.5,-19],col);pl([0,-11,2.6,-8,3,-5.5],col);}
+  else if(p.stir){const k=Math.sin(t*5);pl([0,-11,3,-9,5+k,-6.5],col);pl([0,-11,-2.6,-8,-3,-5.5],col);ln([5+k,-6.5,6+k,-3],'#c9d1d9',.7);}
+  else if(p.bored){pl([0,-11,-2.5,-8.5,1.5,-8],col);pl([0,-11,2.5,-8.5,-1.5,-8],col);}
+  else if(active&&!p.walk){
+    if(p.style===1)up(s*1.2+1,s*1.2+1);
+    else if(p.style===2){pl([0,-11,3.2,-13-s,5,-17+s*2],col);pl([0,-11,-2.8,-9,-1,-7],col);}
+    else up(s*2,-s*2);
+    if(dr>.3&&p.drink){R(4,-21+s*1.5,1.7,3.3,'#3fd47f');R(4.4,-22+s*1.5,.9,1,'#eee');}}
+  else{pl([0,-11,-2.6,-8,-3-s,-5.5],col);pl([0,-11,2.6,-8,3+s,-5.5],col);}
+  if(p.tie)ln([0,-11.6,0,-8],'#e11',.8);
+  const gold=p.gold||0;for(let n=0;n<Math.min(3,Math.ceil(gold/50));n++)ln([-1.8,-11.7+n*.9,0,-10.6+n*1.1,1.8,-11.7+n*.9],'#ffd24a',.6);
+  if(p.mala)for(let i=0;i<9;i++){const a=i/9*6.283;dot(Math.sin(a)*2.3,-9.3+Math.cos(a)*2.7,.55,i%2?'#ff8c1a':'#fff');}
+  noggin(0,-15,p,mood);
+  for(let i=0;i<Math.max(clamp(gold/40,0,6),sw>=4?3:0);i++){const a=t*3+i*1.7;if(Math.sin(a*3)>0)dot(Math.cos(a)*7,-10+Math.sin(a*1.3)*7,.6,'#ffe66b');}
+}
+function stick(p,t,sc){
+  const col=p.shirt,dr=p.drink?sc.drunk:0;
+  if(p.flip)cx.scale(-1,1);
+  if(p.naagin){const pts=[];for(let i=0;i<=8;i++)pts.push(-9+i*2,-1.6+Math.sin(t*9+i*.9)*1.3);pts.push(9,-5,8.5,-8);pl(pts,col,1.8);pl([8.5,-7,6.5,-11,8.5,-13.5],col);pl([8.5,-7,10.5,-11,8.5,-13.5],col);noggin(8.5,-9.5,p,'drunk');return;}
+  const s=Math.sin(t*(p.walk?9:6)+p.ph),active=p.dance&&!p.eat&&!p.sit;
+  if(p.fall>0){const u=clamp((p.fallA||0)/.35,0,1);cx.save();cx.translate(0,-Math.sin(u*3.14)*5-(u>=1?1.6:0));cx.rotate(-u*1.5708);pose(p,col,u<1?Math.sin(t*30):0,u<1,0,'x',t);cx.restore();
+    if(u>=1){const a=t*7+p.ph;dot(-15+Math.cos(a)*4.5,-8+Math.sin(a)*1.5,.7,'#ffe66b');dot(-15-Math.cos(a)*4.5,-8-Math.sin(a)*1.5,.7,'#fff');if(dr>.3)R(6,-2,3.2,1.6,'#3fd47f');}
+    return;}
+  const hop=active&&!p.walk&&!p.ride?Math.abs(s)*1.5:0,lean=dr?Math.sin(t*2.3+p.ph)*dr*.4:(active&&!p.walk&&!p.ride?s*.07:0);
+  cx.translate(0,-hop);cx.rotate(lean);
+  pose(p,col,s,active,dr,p.mood||(dr>.45?'drunk':((p.swag||0)>=3?'cool':'')),t);
+}
+function person(p,t,sc){if(p.hide||(p.born&&t<p.born))return;if(!p.ride){cx.fillStyle='rgba(8,4,20,.22)';cx.beginPath();cx.ellipse(p.x,p.y+.6,(p.fall>0?11:5.2)*(p.big||1),1.5*(p.big||1),0,0,6.283);cx.fill();}cx.save();cx.translate(p.x+(p.shake2?Math.sin(t*45)*p.shake2:0),p.y);const k=PS*(p.big||1);cx.scale(k,k);stick(p,t,sc);cx.restore();}
+function horse(t,walk){const b=walk&&Math.floor(t*6)%2;
+  R(-9,-9,16,6,'#f4f1ea');R(5,-14,4,7,'#f4f1ea');R(6,-16,5,4,'#f4f1ea');R(9,-15,1,1,'#221');R(6,-17,1,2,'#f4f1ea');
+  R(-8,-3,2,b?2:3,'#ddd6c8');R(-4,-3,2,b?3:2,'#ddd6c8');R(2,-3,2,b?2:3,'#ddd6c8');R(5,-3,2,b?3:2,'#ddd6c8');
+  R(-11,-8,2,6,'#cfc7b6');R(-6,-10,10,5,'#c2185b');R(-6,-6,10,1,'#ffb627');R(6,-12,5,1,'#ffb627');}
+function car(x,y,dir,t,col,heads,deco,moving){
+  cx.save();cx.translate(x,y);cx.scale(dir*1.35,1.35);const b=moving?Math.sin(t*24)*.3:0;
+  R(-15,-9+b,30,7,col);poly([-11,-9+b,-7.5,-15.5+b,6.5,-15.5+b,11,-9+b],col);
+  R(-6.5,-14.3+b,5.6,4.8,'#bfe6ff');R(.6,-14.3+b,5.6,4.8,'#bfe6ff');
+  heads.forEach((h,i)=>{const hx=-3.7+i*7.1,hy=-11.6+b;if(!h)return;cx.fillStyle='#fff';cx.strokeStyle=INK;cx.lineWidth=.4;cx.beginPath();cx.arc(hx,hy,1.9,0,6.283);cx.fill();cx.stroke();cx.fillStyle=h;cx.beginPath();cx.arc(hx,hy-.6,2,3.4,6.02);cx.fill();dot(hx-.6,hy,.3,INK);dot(hx+.7,hy,.3,INK);});
+  R(13.4,-7.5+b,1.6,2,'#ffe066');R(-15,-7.5+b,1.4,2,'#e11');
+  if(deco)for(let i=0;i<7;i++)dot(4+i*1.7,-9.2+b+Math.sin(i*1.3)*.5,.8,i%2?'#ff8c1a':'#ffcf40');
+  for(const wx of [-9,9]){dot(wx,-2,3,'#16121f');dot(wx,-2,1.3,'#aaa');const a=moving?t*14:0;ln([wx-Math.cos(a)*2.4,-2-Math.sin(a)*2.4,wx+Math.cos(a)*2.4,-2+Math.sin(a)*2.4],'#555',.5);}
+  cx.restore();
+}
+
+/* ----- drawing: places ----- */
+function house(x,lv,sc,alt,board){
+  const L=clamp(Math.round(lv),0,4),fl=[1,1,2,2,3][L],w=[18,24,26,34,42][L],fh=13,h=fl*fh*clamp(lv-L+1,.6,1),top=GY-h,lit=sc.sky!=='day';
+  const wall=alt?'#f7d6e0':['#b98b5e','#e8d7b5','#f2c9a0','#f6dcc0','#fbe8d0'][L],trim=alt?'#b5179e':['#7a5230','#b56576','#6d597a','#355070','#2a9d8f'][L];
+  R(x,top,w,h,wall);
+  if(L===0){for(let i=0;i<9;i++)R(x-3+i*1.3,top-i,w+6-i*2.6,1,i%2?'#b8911f':'#d6b23a');}
+  else{R(x-1,top-2,w+2,3,trim);if(L>=3){R(x+w-9,top-8,6,6,'#444');R(x+w-10,top-9,8,1,'#666');}if(L===4)R(x+4,top-5,10,3,trim);}
+  for(let f=0;f<fl;f++){const fy=GY-(f+1)*fh+4;if(fy<top)continue;for(let wx=x+3;wx<x+w-5;wx+=8){if(f===0&&wx===x+3)continue;R(wx,fy,4,4,lit?'#ffd66b':'#7ec8ff');}if(f>0)R(x,fy+7,w,1,trim);}
+  R(x+3,GY-8,5,8,'#5b3a26');
+  if(alt){for(let i=0;i<5;i++)dot(x+3.5+i,GY-9.4+(i%2)*.6,.6,i%2?'#ff8c1a':'#3fd47f');}
+  if(L===4){R(x+w+3,GY-6,14,4,'#d62828');R(x+w+5,GY-9,9,3,'#d62828');dot(x+w+6,GY-1.5,1.6,'#111');dot(x+w+14,GY-1.5,1.6,'#111');}
+  if(L>=2){const tx=x+w+(L===4?21:4);R(tx-1,GY-12,2,12,'#5b3a26');disc(tx,GY-15,4.5,'#2e8b57');}
+  if(board){R(x+w/2-8,top+2,16,7,'#d62828');text('EMI',x+w/2,top+2.6,'#fff',5,'center');}
+}
+function venueDraw(sc,t){
+  const x=sc.vx,w=sc.vw,v=Wd.ven||S.venue,lit=sc.sky!=='day',m=sc.mx;
+  if(v==='lawn'){R(x,62,w,38,'#7d1f3f');for(let i=0;i<w;i+=8)R(x+i,62,4,38,'#96284c');
+    for(let j=0;j<12;j++){const ww=w-22+j*2.2;R(x+(w-ww)/2,50+j,ww,1.05,j%4<2?'#e23b4e':'#ffcf40');}
+    for(let i=0;i<w;i+=6)R(x+i,62,3,2,(i/6)%2?'#ffcf40':'#e23b4e');R(x,62,2,38,'#f4e3b0');R(x+w-2,62,2,38,'#f4e3b0');R(x+w/2-1,44,2,8,'#f4e3b0');R(x+w/2+1,44,5,3,'#ff4d97');}
+  else if(v==='hall'){R(x,60,w,40,'#d8c7a0');R(x-2,56,w+4,5,'#8a5a3c');for(let i=10;i<w-12;i+=18)R(x+i,68,8,9,lit?'#ffd66b':'#8fb8d8');R(x+w/2-7,80,14,20,'#5b3a26');R(x+w/2-18,62,36,5,'#ff4d97');}
+  else if(v==='banquet'){R(x,50,w,50,'#e9dcc6');R(x-3,46,w+6,5,'#b08b57');for(let i=4;i<w-4;i+=14){R(x+i,54,3,46,'#fff7e6');R(x+i+5,60,6,10,lit?'#ffd66b':'#9cc3e0');R(x+i+5,76,6,10,lit?'#ffc84a':'#9cc3e0');}R(x+w/2-10,80,20,20,'#6b3f2a');R(x+w/2-16,40,32,7,'#3a2a6b');R(x+w/2-12,42,24,3,'#ffb627');}
+  else{R(x,56,w,44,'#e2a765');for(let i=0;i<w;i+=6)R(x+i,53,3,3,'#e2a765');
+    [[.12,6],[.5,9],[.88,6]].forEach(([f,r])=>{const c=x+w*f;R(c-r,56-r*1.4,r*2,r*1.4,'#d8975a');disc(c,56-r*1.4,r,'#f0c27a');R(c,56-r*2.4-4,1,5,'#8a5a3c');R(c+1,56-r*2.4-4,4,2,'#ff4d97');});
+    for(let i=8;i<w-10;i+=14){R(x+i,74,8,26,'#7a4a2a');disc(x+i+4,74,4,'#7a4a2a');if(lit)R(x+i+2,80,4,16,'#ffb74a');}}
+  R(m-15,74,2,28,'#ffcf40');R(m+13,74,2,28,'#ffcf40');R(m-17,69,34,5,'#e23b4e');R(m-17,74,34,1,'#ffb627');
+  for(let i=-14;i<=14;i+=4)R(m+i,75,1,2+((i/4)&1),'#ff8c1a');
+  if(sc.decor>=2)for(let i=6;i<w-4;i+=sc.decor>=4?5:9){const hh=3+((i*7)%5);for(let j=0;j<hh;j+=2)dot(x+i,63.5+j,.6,j%4?'#ffcf40':'#ff8c1a');}
+  if(sc.decor>=3)for(let i=18;i<w-30;i+=26){R(x+i,60,1,5,'#ddd');R(x+i-2,65,5,2,'#ffe9a8');R(x+i-1,67,3,1,'#fff');}
+  if(sc.lights){const n=sc.decor>=4?3:sc.decor>=2?2:1,y0=v==='lawn'?62:49;for(let r=0;r<n;r++)for(let i=0;i<w;i+=5){const on=(Math.floor(t*4)+i+r)%3;dot(x+i,y0+r*3+Math.sin(i/9)*1.5,.7,['#ff4d97','#ffe66b','#58a6ff'][on]);}}
+}
+function props(sc,t,acts){
+  const x=sc.vx,m=sc.mx,st=sc.st,up=Wd.vr>=.9;if(!up)return;
+  if(st>=3){acts.push({y:101,d:()=>{const hx=x+24;R(x+8,95,6,6,'#444');poly([x+8,93,x+22,93,x+19,97,x+11,97],'#2b2b33');R(x+10,97,10,1.4,'#ff7a2a');
+    R(x+26,96,40,7,'#f4f1ea');R(x+26,103,40,2,'#c2185b');for(let i=0;i<5;i++){R(x+28+i*7.6,93.4,5.6,2.6,'#c9d1d9');R(x+28.6+i*7.6,92.6,4.4,1.2,['#e0a526','#f08a3c','#6cc24a','#7a3b12','#fafafa'][i]);}}});
+    const h=NPC.halwai;h.x=x+15;h.y=100.5;h.hide=false;acts.push({y:100,d:()=>person(h,t,sc)});}
+  if(st>=4&&S.daaru!=='none'){const bx=x+74,n={basic:3,premium:5,top:8}[S.daaru];
+    acts.push({y:99,d:()=>{R(bx,78,34,14,'#3b2440');R(bx,84.5,34,1,'#6b3f2a');for(let i=0;i<n;i++){R(bx+2.5+i*3.8,80,2.2,4.5,i%2?'#3fd47f':'#d9892b');R(bx+3.1+i*3.8,79,1,1.2,'#eee');}
+      if(n>4)for(let i=0;i<n-3;i++)R(bx+4+i*3.8,86.2,2.2,4.5,i%2?'#d9892b':'#7ec8ff');text('BAR',bx+17,72.5,Math.floor(t*3)%2?'#ff4d97':'#ffe66b',5.5,'center');}});
+    const b=NPC.barman;b.x=bx+17;b.y=101;acts.push({y:100,d:()=>person(b,t,sc)});
+    acts.push({y:102,d:()=>{R(bx-2,95,38,8,'#6b3f2a');R(bx-3,94,40,1.6,'#a0522d');for(let i=0;i<4;i++)R(bx+3+i*8,91.6,1.6,2.4,'#fff');}});}
+  if(sc.dj)acts.push({y:101.5,d:()=>{const dx=m-50;R(dx,93,16,10,'#16121f');R(dx+2,95,4,2,'#ff4d97');R(dx+9,95,4,2,'#58a6ff');R(dx-8,88,7,15,'#221b33');R(dx+17,88,7,15,'#221b33');const pr=1.2+(Math.floor(t*4)%2)*.8;disc(dx-4.5,93,pr,'#888');disc(dx+20.5,93,pr,'#888');disc(dx-4.5,98.5,pr*.8,'#666');disc(dx+20.5,98.5,pr*.8,'#666');
+    if(!RM){cx.globalAlpha=.13;poly([dx+8,58,dx+8+Math.sin(t*1.5)*60-14,GY+30,dx+8+Math.sin(t*1.5)*60+14,GY+30],['#ff4d97','#58a6ff','#3fd47f'][Math.floor(t*2)%3]);cx.globalAlpha=1;}}});
+  if(st>=5&&S.photo!=='none'){const p=NPC.photo;p.x=m-34;p.y=120;acts.push({y:120,d:()=>person(p,t,sc)});}
+  if(st>=6){const p=NPC.pandit;p.x=m+18;p.y=109;acts.push({y:109,d:()=>person(p,t,sc)});}
+  if(st===8&&PJ&&PJ.c){const pa=NPC.pa,r=clamp(S.family/Math.max(1,PJ.c.wedding*S.share/100),0,1);Wd.paR=r;pa.x=m+40;pa.y=123;pa.flip=true;pa.big=1+r*1.3;pa.mood=r>.55?'angry':r>.25?'sad':'';pa.face=r>.25?'rgb(255,'+Math.round(255-r*150)+','+Math.round(255-r*170)+')':null;pa.shake2=r>.55?r*.8:0;acts.push({y:123,d:()=>person(pa,t,sc)});}
+  acts.push({y:st===8?113:108,d:()=>{R(m-3,st===8?111:104,6,2,'#5b3a26');if(sc.sky!=='day'){const f=Math.floor(t*9)%3;poly([m-2.2,st===8?111:104,m,(st===8?111:104)-5-f,m+2.2,st===8?111:104],'#ff8c1a');poly([m-1,st===8?111:104,m,(st===8?111:104)-2.6-f*.5,m+1,st===8?111:104],'#ffe066');}}});
+  if(st===6&&bride.walk){const b1=NPC.bro1,b2=NPC.bro2;b1.x=bride.x-10;b2.x=bride.x+10;b1.y=b2.y=bride.y-1;b1.walk=b2.walk=true;
+    acts.push({y:bride.y-1,d:()=>{person(b1,t,sc);person(b2,t,sc);const cy=bride.y-31;ln([bride.x-11,cy,bride.x,cy+2.5,bride.x+11,cy],'#e23b4e',1.6);for(let i=-4;i<=4;i++)dot(bride.x+i*2.4,cy+2.2-Math.abs(i)*.5+1.4,.8,i%2?'#ffcf40':'#ff8c1a');}});}
+}
+function bankDraw(sc,t){const x=BANK;R(x,62,52,38,'#cfd8e3');R(x-3,56,58,7,'#8d99ae');for(let i=0;i<4;i++)R(x+5+i*13,66,4,34,'#eef2f7');text('BANK',x+26,56.3,'#1d2b44',6,'center');R(x+20,84,12,16,'#3d405b');}
+function schoolDraw(){const x=SCH;R(x,70,46,30,'#f2c14e');R(x-2,66,50,5,'#c44536');text('SCHOOL',x+23,72.6,'#5a2a00',5.5,'center');R(x+19,86,8,14,'#5b3a26');R(x+5,82,6,6,'#7ec8ff');R(x+35,82,6,6,'#7ec8ff');}
+function palm(x,y,h,lean){const tx=x+lean;ln([x,y,x+lean*.4,y-h*.5,tx,y-h],'#8a5a3c',1.6);for(let i=0;i<6;i++){const a=-2.9+i*.55;ln([tx,y-h,tx+Math.cos(a)*5,y-h+Math.sin(a)*3.5-1.5,tx+Math.cos(a)*9,y-h+Math.sin(a)*6+2],'#2e8b57',1.4);}dot(tx,y-h+1,1,'#5b3a26');}
+function postcard(t){
+  const d=S.honey,x=PX;
+  if(d==='manali'){R(x-300,-200,600,GY+200,'#bfe3ff');poly([x-150,GY,x-70,22,x+10,GY],'#7f9cc4');poly([x-40,GY,x+50,8,x+150,GY],'#93aed3');poly([x-88,42,x-70,22,x-52,42,x-62,38,x-70,45,x-79,38],'#fff');poly([x+31,30,x+50,8,x+70,30,x+60,26,x+50,34,x+40,26],'#fff');
+    R(x-300,GY,600,200,'#f4f9ff');for(const px of [-72,-58,52,66,80]){poly([x+px-5,GY,x+px,GY-16,x+px+5,GY],'#1f6f54');poly([x+px-4,GY-8,x+px,GY-21,x+px+4,GY-8],'#2e8b6a');R(x+px-.7,GY,1.4,3,'#5b3a26');}
+    disc(x+34,GY+12,4,'#fff');disc(x+34,GY+6.4,2.8,'#fff');dot(x+33,GY+6,.4,INK);dot(x+35,GY+6,.4,INK);ln([x+34,GY+7,x+36,GY+7.4],'#ff8c1a',.7);
+    for(let i=0;i<40;i++)dot(x-110+hash(i)*220,((hash(i+9)*130+t*(8+hash(i)*8))%130)-10,.6,'#fff');return;}
+  if(d==='europe'){R(x-300,-200,600,GY+200,'#bcdcff');disc(x-50,22,9,'#fff4c2');for(let i=-9;i<9;i++){const h=18+hash(i+70)*16;R(x+i*14,GY-h,13,h,i%2?'#d9c9b8':'#cdbba8');R(x+i*14,GY-h-3,13,3,'#7b8794');for(let j=3;j<h-4;j+=6){R(x+i*14+2,GY-h+j,3,3.4,'#fff7d6');R(x+i*14+8,GY-h+j,3,3.4,'#fff7d6');}}
+    const ex=x+36,c='#4a4038';ln([ex-15,GY,ex-5,GY-34,ex-1.2,GY-78],c,1.6);ln([ex+15,GY,ex+5,GY-34,ex+1.2,GY-78],c,1.6);ln([ex-11,GY-16,ex+11,GY-16],c,1.6);ln([ex-5.4,GY-34,ex+5.4,GY-34],c,1.6);ln([ex,GY-78,ex,GY-86],c,1);
+    for(let i=0;i<5;i++)ln([ex-13+i*2,GY-6-i*5.5,ex+13-i*2,GY-12-i*5.5],c,.5);
+    R(x-300,GY,600,200,'#c3c9d4');for(let i=-10;i<10;i++)R(x+i*16,GY+10,8,1,'#aab2c0');ln([x-34,GY+14,x-34,GY-6],'#333',1);disc(x-34,GY-7,1.8,'#ffe066');return;}
+  const sky=cx.createLinearGradient(0,-10,0,GY);sky.addColorStop(0,'#ff8a5b');sky.addColorStop(.6,'#ffc27a');sky.addColorStop(1,'#ffe3a6');cx.fillStyle=sky;cx.fillRect(x-300,-200,600,GY+200);
+  disc(x+10,74,13,'#fff1b8');const sea=d==='kerala'?'#2f8f83':'#1f9bc4';R(x-300,78,600,60,sea);for(let i=0;i<9;i++)ln([x-120+i*30+Math.sin(t*1.5+i)*4,82+i%3*4,x-108+i*30+Math.sin(t*1.5+i)*4,82+i%3*4],'rgba(255,255,255,.6)',.7);
+  if(d==='thailand'){poly([x-78,96,x-70,52,x-58,46,x-50,96],'#3f6b4f');poly([x+48,96,x+56,60,x+66,54,x+74,96],'#4a7a5a');const bx=x-10+Math.sin(t*.6)*8;poly([bx-12,90,bx+12,90,bx+9,94,bx-9,94],'#8a5a3c');ln([bx+12,90,bx+17,84],'#8a5a3c',1);R(bx-3,86,6,4,'#ff4d97');}
+  if(d==='maldives')for(let i=0;i<4;i++){const vx=x+26+i*17;R(vx,82,11,7,'#c79a5b');poly([vx-2,82,vx+5.5,75,vx+13,82],'#8a5a3c');R(vx+1,89,1,8,'#6b4a2a');R(vx+9,89,1,8,'#6b4a2a');R(vx+4,84,3,3,'#ffe9a8');}
+  if(d==='kerala'){const bx=x+24+Math.sin(t*.5)*6;poly([bx-22,93,bx+22,93,bx+17,98,bx-17,98],'#5b3a26');cx.fillStyle='#c9a227';cx.beginPath();cx.ellipse(bx,93,15,9,0,3.1416,0);cx.fill();R(bx-9,88,5,4,'#3b2a1a');R(bx+3,88,5,4,'#3b2a1a');}
+  const land=d==='kerala'?'#4f9d5d':'#f2d9a0';R(x-300,d==='kerala'?104:GY,600,200,land);if(d==='kerala')R(x-300,GY,600,5,'#3f8a4f');
+  if(d==='andaman'){R(x-66,58,7,42,'#f4f1ea');R(x-66,66,7,5,'#e23b4e');R(x-66,82,7,5,'#e23b4e');poly([x-68,58,x-62.5,50,x-57,58],'#e23b4e');if(Math.floor(t*2)%2)poly([x-62.5,54,x-20,44,x-20,62],'rgba(255,241,184,.35)');}
+  if(d==='goa'){R(x-74,84,26,16,'#c79a5b');poly([x-78,84,x-61,74,x-44,84],'#e23b4e');text('GOA',x-61,86,'#fff',5.5,'center');R(x-64,93,6,7,'#5b3a26');}
+  if(d==='bali'){for(const s of [-1,1]){poly([x+52,GY,x+52+s*3,GY,x+52+s*3,GY-34,x+52+s*13,GY-22,x+52+s*15,GY],'#5a5566');for(let j=0;j<4;j++)R(x+52+s*3+(s<0?-9+j*1.6:0),GY-8-j*6,9-j*1.6,1.2,'#77718a');}}
+  palm(x-34,GY+2,34,-6);palm(x+86,GY+2,30,5);if(d!=='kerala'){poly([x-12,GY+8,x-2,GY-4,x+8,GY+8],'#ff4d97');ln([x-2,GY-4,x-2,GY+12],'#fff',.8);}
+}
+function skyline(sc,t){
+  const p=.45,zf=Math.pow(cam.z,.72),gy=VH/2+(GY-cam.y)*cam.z,cell=16,c0=cam.x*p,half=VW/2/zf+cell;
+  cx.setTransform(K*zf,0,0,K*zf,K*(VW/2-c0*zf),K*gy);
+  const night=sc.sky==='night',dusk=sc.sky==='dusk',cols=night?['#241a4d','#1c1440']:dusk?['#5b4089','#4a3276']:['#a9c3e6','#93b0da'];
+  const bh=(i,tr)=>tr==='t1'?20+hash(i)*56:tr==='t2'?10+hash(i)*24:(hash(i+50)<.35?0:5+hash(i)*8);
+  for(let i=Math.floor((c0-half)/cell);i<=Math.ceil((c0+half)/cell);i++){
+    const h=lerp(bh(i,Wd.tierFrom),bh(i,S.tier),ease(Wd.tierMix)),x=i*cell,w=11+hash(i+7)*4,tr=S.tier;
+    if(h<1){R(x+6,-9,1.6,9,night?'#17102f':'#6b5a4a');disc(x+6.8,-11,5,night?'#1c2a3a':dusk?'#3d5e55':'#69b578');continue;}
+    R(x,-h,w,h+2,cols[i&1]);
+    if(tr==='t3'){poly([x-1.5,-h,x+w/2,-h-5,x+w+1.5,-h],night?'#2b1f55':dusk?'#6b4c98':'#c98b6b');if(i%6===0){poly([x+3,-h-4,x+w/2,-h-20,x+w-3,-h-4],night?'#2f2260':'#e8a23d');ln([x+w/2,-h-20,x+w/2,-h-26],'#888',.5);R(x+w/2,-h-26,3,2,'#ff8c1a');}}
+    else{for(let j=4;j<h-3;j+=6)for(let k=2;k<w-3;k+=4){const on=hash(i*31+j*7+k)>.45;if(night||dusk){if(on)R(x+k,-h+j,2,2.6,'#ffd66b');}else R(x+k,-h+j,2,2.6,'rgba(255,255,255,.45)');}
+      if(tr==='t2'&&i%7===0){disc(x+w/2,-h,w*.36,cols[i&1]);ln([x+w/2,-h-w*.36,x+w/2,-h-w*.36-4],'#888',.5);}
+      if(tr==='t1'&&i%5===0){ln([x+w/2,-h,x+w/2,-h-9],'#888',.6);if(Math.floor(t*2)%2)dot(x+w/2,-h-9,.8,'#f33');}}
+  }
+}
+function draw(){
+  const sc=scene(),t=Wd.t,st=sc.st,q=Wd.seq,H=hero(),PA=NPC.pa;PA.big=1;PA.mood='';PA.face=null;PA.shake2=0;
+  cx.setTransform(K,0,0,K,0,0);
+  const g=cx.createLinearGradient(0,0,0,VH*.8),rgb=a=>'rgb('+a.map(v=>v|0)+')';g.addColorStop(0,rgb(Wd.sky[0]));g.addColorStop(1,rgb(Wd.sky[1]));cx.fillStyle=g;cx.fillRect(0,0,VW,VH);
+  if(sc.sky==='night'){for(let i=0;i<46;i++){if((Math.floor(t*2)+i)%5)R(hash(i)*VW,hash(i+20)*VH*.6,.8,.8,'#fff');}disc(VW-30,20,7,'#fff3c4');disc(VW-27,18,6,rgb(Wd.sky[0]));}
+  else if(sc.sky==='day'){disc(VW-32,22,8,'#ffe066');for(let i=0;i<3;i++){const cxp=((t*3+i*110)%(VW+60))-30,cy=14+i*9;R(cxp,cy,18,4,'#fff');R(cxp+5,cy-3,10,3,'#fff');}}
+  else disc(VW*.72,VH/2+(GY-cam.y)*cam.z-8,11,'#ffcf6b');
+  if(cam.x<1400)skyline(sc,t);
+  cx.setTransform(K*cam.z,0,0,K*cam.z,K*(VW/2-cam.x*cam.z),K*(VH/2-cam.y*cam.z));
+  const hw=VW/2/cam.z+50,vis=(a,b)=>b>cam.x-hw&&a<cam.x+hw,acts=[];
+  const post=cam.x>1400;
+  if(post)postcard(t);
+  else{
+    R(cam.x-hw,GY,hw*2,200,sc.sky==='day'?'#5fae5f':sc.sky==='dusk'?'#3f6b4f':'#27413a');
+    R(cam.x-hw,123,hw*2,17,sc.sky==='night'?'#33303f':'#4a4658');for(let i=Math.floor((cam.x-hw)/16);i<(cam.x+hw)/16;i++)R(i*16,131,8,1,'#d8d3e6');
+    if(vis(HOME-10,HOME+80)){house(HOME,Wd.houseH,sc,0,st>=9&&PJ&&PJ.p&&PJ.p.loan>0);
+      if(st<=1||st>=10){const n=clamp(Math.round(Math.log10(Math.max(1,(st>=11&&PJ?Math.max(0,PJ.finalBal):S.savings))/1e4)*4),0,12);for(let i=0;i<n;i++)R(HOME+50+(i%4)*4,GY+12-((i/4)|0)*2,3,2,i%2?'#ffcf40':'#f5a800');}}
+    if(S.kid>0&&st>=10&&vis(SCH,SCH+50))schoolDraw();
+    if(vis(PHX-10,PHX+60))house(PHX,2,sc,1,false);
+    if(vis(BANK-10,BANK+60))bankDraw(sc,t);
+    if(sc.wed&&vis(sc.vx-30,sc.vx+sc.vw+30)){
+      R(sc.vx-4,GY,sc.vw+8,22,sc.sky==='night'?'#5a2340':'#7a2f52');for(let i=0;i<sc.vw+8;i+=10)R(sc.vx-4+i,GY,5,22,'rgba(255,255,255,.05)');
+      if(Wd.vr>0){const e=back(clamp(Wd.vr,0,1));cx.save();cx.beginPath();cx.rect(sc.vx-40,-300,sc.vw+80,GY+300);cx.clip();cx.translate(0,(1-e)*110);venueDraw(sc,t);cx.restore();}
+      props(sc,t,acts);
+      Wd.guests.forEach(p=>acts.push({y:p.y,d:()=>person(p,t,sc)}));
+      if(!q&&st!==3&&st!==6&&st!==8)Wd.baraat.forEach(p=>acts.push({y:p.y,d:()=>person(p,t,sc)}));
+    }
+  }
+  // seq: rishta car
+  if(q){acts.push({y:RY+2,d:()=>car(q.carX,RY+3,q.dir,t,'#e63946',q.t<3.3?['#9a9aa6','#ff4d97']:['#9a9aa6',null],true,q.t<3.2)});
+    const ma=NPC.ma,pa=NPC.pa;ma.x=sc.bh+72+13*q.dir;pa.x=sc.bh+72+24*q.dir;ma.y=pa.y=118;ma.flip=pa.flip=q.dir>0;acts.push({y:118,d:()=>{person(ma,t,sc);person(pa,t,sc);}});}
+  if(st===7&&S.honey==='none'){const cxp=sc.vx+26+((t*7)%70);acts.push({y:RY+2,d:()=>{car(cxp,RY+3,1,t,'#f4f1ea',['#ff4d6d','#ff4d97'],true,true);for(let i=0;i<3;i++)dot(cxp-24-i*4,RY+2+Math.sin(t*20+i)*1.2,1,'#c9d1d9');}});}
+  if(st===9&&PJ&&PJ.p){const b=NPC.banker,pp=PJ.p;b.x=BANK+8;b.y=121;b.mood=pp.loan?'':'sad';acts.push({y:121,d:()=>person(b,t,sc)});
+    if(pp.rejected)acts.push({y:140,d:()=>{cx.save();cx.translate(BANK-4,82);cx.rotate(-.16);cx.fillStyle='rgba(12,6,29,.75)';cx.fillRect(-22,-4.6,44,9.4);cx.strokeStyle='#ffb627';cx.lineWidth=1;cx.strokeRect(-22,-4.6,44,9.4);text('LIMIT PAAR',0,-2.2,'#ffb627',6,'center');cx.restore();}});
+    else if(pp.loan)acts.push({y:122,d:()=>{const r=clamp(3+pp.loan/4e5,3.5,8);disc(BANK-3,121-r,r,'#b07a3a');poly([BANK-5,121-r*1.8,BANK-3,121-r*2.4,BANK-1,121-r*1.8],'#b07a3a');text('₹',BANK-3,121-r-2.6,'#fff',5,'center');
+      const br=clamp(2.2+pp.emiPct/11,2.6,7),bx=H.x-13-br;ln([H.x-2,H.y-1,bx+br,H.y-1.5],'#888',.9);for(let i=0;i<S.tenure;i++)dot(lerp(H.x-3,bx+br,(i+.5)/S.tenure),H.y-1.2,.9,'#555');disc(bx,H.y-br,br,'#2b2b33');dot(bx-br*.3,H.y-br*1.3,br*.25,'#555');text('EMI',bx,H.y-br-1.8,'#fff',Math.max(2.6,br*.75),'center');}});}
+  if(st===10){if(S.inlaw>0){const u=(t%10)/10,cxp=u<.3?lerp(330,176,ease(u/.3)):u<.75?176:lerp(176,340,ease((u-.75)/.25)),wait=u>=.3&&u<.75;
+      acts.push({y:RY+2,d:()=>car(cxp,RY+3,u<.75?-1:1,t,'#2a9d8f',wait?[null,null]:['#9a9aa6','#9a9aa6'],false,!wait)});
+      if(wait){const ma=NPC.ma,pa=NPC.pa;ma.x=150;pa.x=140;ma.y=pa.y=121;ma.flip=pa.flip=true;acts.push({y:121,d:()=>{person(ma,t,sc);person(pa,t,sc);R(144,115,4,4,'#ff4d97');R(144,116.6,4,.8,'#ffe066');}});}}
+    if(S.kid>0){acts.push({y:122,d:()=>{const bx=HOME+104;R(bx,112,8,6,'#58a6ff');dot(bx+4,109.5,2.4,'#fff');dot(bx+3.2,109.2,.4,INK);dot(bx+4.8,109.2,.4,INK);dot(bx+1,119.5,1.3,'#222');dot(bx+7,119.5,1.3,'#222');ln([bx+8,112,bx+10,108],'#888',.8);}});
+      const bx=((t*26)%520)-120;acts.push({y:RY+5,d:()=>{R(bx,RY-9,30,11,'#f2c14e');R(bx,RY-1,30,1.4,'#222');for(let i=0;i<4;i++)R(bx+3+i*6.4,RY-7,4.4,3.6,'#bfe6ff');dot(bx+6,RY+3,2.4,'#16121f');dot(bx+24,RY+3,2.4,'#16121f');}});}}
+  if(!post||st===7){const G=groom,B=bride;
+    if(!G.hide)acts.push({y:G.y,d:()=>{if(G.ride){cx.save();cx.translate(G.x,G.y);cx.scale(PS,PS);horse(t,Wd.bp<1);cx.restore();const yy=G.y;G.y=yy-9*PS;person(G,t,sc);G.y=yy;}else person(G,t,sc);}});
+    if(!B.hide)acts.push({y:B.y,d:()=>person(B,t,sc)});
+    if(st===8)acts.push({y:Math.max(G.y,B.y)+.1,d:()=>ln([G.x,G.y-15,(G.x+B.x)/2,(G.y+B.y)/2-11,B.x,B.y-15],'#ffcf40',.9)});
+    if((st<=1||st>=9)&&!H.hide)acts.push({y:999,d:()=>{const by=H.y-44+Math.sin(t*5)*1.5;poly([H.x-3,by,H.x+3,by,H.x,by+4],'#ffe066');text('TUM',H.x,by-7,'#ffe066',5,'center');}});
+  }
+  acts.sort((a,b)=>a.y-b.y).forEach(a=>a.d());
+  if(sc.drone){const dx=VC+Math.sin(t*.9)*50,dy=30+Math.sin(t*2)*3;R(dx-4,dy,8,2,'#222');R(dx-6,dy-1,4,1,'#888');R(dx+2,dy-1,4,1,'#888');if(Math.floor(t*3)%2)dot(dx,dy+3,.7,'#f00');}
+  if(st===7&&S.honey!=='none'){const px=PX-150+((t*42)%320),py=26+Math.sin(t)*3;R(px-9,py,18,3,'#f4f1ea');R(px+7,py+1,3,1,'#58a6ff');poly([px-3,py,px,py-4,px+3,py],'#dcd6ea');poly([px-10,py+1,px-10,py-4,px-6,py+1],'#ff4d97');for(let i=1;i<6;i++)dot(px-12-i*5,py+1.5+Math.sin(t*3+i),.8,'rgba(255,255,255,.7)');}
+  if(st===3&&sc.wed){const tx=sc.vx+72,ty=56;disc(tx,ty,24,'#b8bcc8');disc(tx,ty,22.5,'#e9ecf2');disc(tx,ty,20.5,'#d5d9e2');
+    Wd.foods.forEach(f=>{if(t<f.t0)return;disc(tx+f.dx,ty+f.dy+f.y,4.6,'#aab0bd');disc(tx+f.dx,ty+f.dy+f.y,3.7,f.c);dot(tx+f.dx-1.2,ty+f.dy+f.y-1.2,.7,'rgba(255,255,255,.6)');});}
+  Wd.parts.forEach(p=>{if(p.heart){const s=1.1;dot(p.x-s*.55,p.y,s*.7,p.c);dot(p.x+s*.55,p.y,s*.7,p.c);poly([p.x-s*1.15,p.y+.2,p.x+s*1.15,p.y+.2,p.x,p.y+s*1.7],p.c);}else if(p.gift){R(p.x-2,p.y-2,4,4,p.c);R(p.x-2,p.y-.4,4,.8,'#fff');}else if(p.env){R(p.x-2.4,p.y-1.6,4.8,3.2,'#fff');poly([p.x-2.4,p.y-1.6,p.x,p.y+.4,p.x+2.4,p.y-1.6],'#f3d9a0');dot(p.x,p.y,.6,'#e11');}else dot(p.x,p.y,p.life>.5?1:.6,p.c);});
+  Wd.flashes.forEach(f=>{R(f.x-.6,f.y-3.5,1.2,7,'#fff');R(f.x-3.5,f.y-.6,7,1.2,'#fff');});
+  const b=Wd.bub;if(b&&!b.p.hide){cx.font='800 4.6px "Baloo 2",sans-serif';const w=cx.measureText(b.txt).width+6,bx=clamp(b.p.x-w/2,cam.x-hw+52,cam.x+hw-52-w),by=b.p.y-12-26*(b.p.big||1);
+    cx.fillStyle='#fff';cx.strokeStyle=INK;cx.lineWidth=.6;cx.beginPath();if(cx.roundRect)cx.roundRect(bx,by,w,8,2.5);else cx.rect(bx,by,w,8);cx.fill();cx.stroke();poly([b.p.x-1.5,by+7.8,b.p.x+1.5,by+7.8,b.p.x,by+11],'#fff');text(b.txt,bx+3,by+2.2,INK,4.6);}
+  // screen space
+  cx.setTransform(K,0,0,K,0,0);
+  if(st===6&&sc.photo){const m=10,l=12,c='rgba(255,255,255,.85)';[[m,m,1,1],[VW-m,m,-1,1],[m,VH-m,1,-1],[VW-m,VH-m,-1,-1]].forEach(([x,y,a,b2])=>ln([x+l*a,y,x,y,x,y+l*b2],c,1));if(Math.floor(t*2)%2)dot(VW-m-6,m+6,2,'#f33');text('REC',VW-m-26,m+3.4,c,5);}
+  Wd.coins.forEach(c=>{if(c.t<0)return;const u=clamp(c.t/c.d,0,1),x=(1-u)*(1-u)*c.sx+2*(1-u)*u*c.cx+u*u*c.ex,y=(1-u)*(1-u)*c.sy+2*(1-u)*u*c.cy+u*u*c.ey,wv=Math.floor(c.t*14)%4;
+    cx.fillStyle='#f5a800';cx.beginPath();cx.ellipse(x,y,wv%2?1:2.3,2.3,0,0,6.283);cx.fill();cx.fillStyle='#ffe066';cx.beginPath();cx.ellipse(x,y,wv%2?.5:1.5,1.5,0,0,6.283);cx.fill();});
+  if(Wd.flashA>0){cx.fillStyle='rgba(255,255,255,'+Wd.flashA+')';cx.fillRect(0,0,VW,VH);}
+  if(Wd.fade>0){cx.fillStyle='rgba(12,6,29,'+Wd.fade+')';cx.fillRect(0,0,VW,VH);}
+}
+let lastF=0;
+function frame(ms){requestAnimationFrame(frame);const now=ms/1000;if(now-lastF<1/(RM?6:30))return;const dt=Math.min(.1,now-lastF||.04);lastF=now;Wd.t+=dt;update(dt);draw();}
+
+/* ---------- dialogue ---------- */
+const fc=$('#face').getContext('2d');
+function face(k){
+  const c=fc,D=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();},L=(pts,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke();};
+  c.clearRect(0,0,48,48);c.fillStyle='#3a2a6b';c.fillRect(0,0,48,48);
+  if(k==='bank'){c.fillStyle='#e11';c.beginPath();c.moveTo(21,40);c.lineTo(27,40);c.lineTo(24,48);c.fill();}
+  c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2.4;c.beginPath();c.arc(24,25,15,0,6.283);c.fill();c.stroke();
+  D(18,23,2,INK);D(30,23,2,INK);
+  c.strokeStyle=INK;c.lineWidth=2;c.beginPath();if(k==='phupha')c.arc(24,38,6,3.7,5.72);else c.arc(24,27,7,.5,2.64);c.stroke();
+  const cap=(col,a,b)=>{c.fillStyle=col;c.beginPath();c.arc(24,25,15.5,a,b);c.fill();};
+  if(k==='phupha'){cap('#8a8a96',3.7,5.72);c.strokeStyle=INK;c.lineWidth=1.6;c.beginPath();c.arc(18,23,4.5,0,6.283);c.moveTo(34.5,23);c.arc(30,23,4.5,0,6.283);c.moveTo(22.5,23);c.lineTo(25.5,23);c.stroke();L([17,30,24,28.5,31,30],INK,3);}
+  if(k==='mummy'){cap('#1b1320',3.45,5.97);D(38,10,5,'#1b1320');D(24,15.5,1.8,'#e11');D(9,30,2,'#ffd24a');D(39,30,2,'#ffd24a');}
+  if(k==='halwai'){c.fillStyle='#fff';c.fillRect(13,3,22,9);D(17,5,5,'#fff');D(24,3.5,5.5,'#fff');D(31,5,5,'#fff');L([16,30,20,28,24,29.5,28,28,32,30],INK,2.6);}
+  if(k==='dj'){c.strokeStyle='#ff4d97';c.lineWidth=3.5;c.beginPath();c.arc(24,25,17,3.5,5.92);c.stroke();D(8,26,5,'#ff4d97');D(40,26,5,'#ff4d97');c.fillStyle='#111';c.fillRect(12,19.5,24,6.5);}
+  if(k==='pandit'){L([24,11,24,18],'#e11',2.6);L([24,10,26,3],INK,2.5);L([13,17,35,17],'#ffb627',1.4);}
+  if(k==='bank'){cap('#1b1320',3.5,5.3);c.strokeStyle=INK;c.lineWidth=1.6;c.strokeRect(13.5,19.5,9,7);c.strokeRect(25.5,19.5,9,7);L([22.5,23,25.5,23],INK,1.6);}
+}
+let typeTimer=0;
+function say(k,name,txt){face(k);$('#who').textContent=name;const el=$('#say');clearInterval(typeTimer);if(RM){el.textContent=txt;return;}let i=0;el.textContent='';typeTimer=setInterval(()=>{i+=2;el.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(typeTimer);},22);}
+function quip(){
+  const c=compute(S),p=plan(S,c),st=S.step;
+  switch(st){
+   case 0:return ['phupha','Phupha ji','Shaadi karni hai beta? Pehle hisaab dekh lo. Baad me mat kehna kisi ne bataya nahi.'];
+   case 1:return ['mummy','Mummy',S.savings<S.income*3?'Sharma ji ka beta is umar me flat le chuka hai. Tu abhi bhi '+short(S.savings)+' pe atka hai.':short(S.savings)+' jod liye? Shabaash. Ab ek achha rishta bhi jod le.'];
+   case 2:if(p.rejected)return ['phupha','Phupha ji','Beta, sapna bada hai, achhi baat hai. Par '+inr(S.income)+' ki kamai pe '+short(c.total)+' thoda bhaari padega. Thoda chhota karke dekhein?'];
+     return ['phupha','Phupha ji',S.guests>=700?S.guests+' log? Aadhon ko toh main bhi nahi jaanta. Par bulana toh padega.':S.guests<=120?'Sirf '+S.guests+' log? Bua ko kaun samjhayega ki unka naam kyun kata?':S.guests+' log theek hai. Bas mujhe stage ke paas wali kursi chahiye.'];
+   case 3:return ['halwai','Halwai',(S.nonveg?'Mutton kofta':'Malai kofta')+' aisa banega ki log lifafa double kar denge. Plate '+inr(c.plate)+' ki padegi.'];
+   case 4:return ['phupha','Phupha ji',S.daaru==='none'?'Sookhi shaadi? Mera ghutna dard kar raha hai, main nahi nachunga.':S.daaru==='top'?'Ab hui na baat! Scotch kholo, naagin dance main karunga.':S.dsrc==='fauji'?'Fauji chacha zindabad! Bas quota khatam na ho jaye.':'Chalo theek hai. Par baraatiyon ko sambhalna tumhara kaam.'];
+   case 5:return ['dj','DJ wale babu',S.e_dj?'Bhaiya volume budget ke hisaab se badhega. Abhi '+short(c.lines.filter(l=>l[0]===5).reduce((a,l)=>a+l[2],0))+' ka tashan chal raha hai.':'DJ nahi? Theek hai, phone ka speaker balti me rakh dena.'];
+   case 6:return ['mummy','Mummy',S.gold<20?'Itna kam sona? Log kya kahenge? Kam se kam ek haar toh banta hai.':trim((S.gold/11.66).toFixed(1))+' tola! Locker ka kiraya bhi jod lena, '+short(c.gold)+' ka maal hai.'];
+   case 7:return ['phupha','Phupha ji',S.honey==='none'?'Honeymoon nahi? Hamare zamane me toh Vaishno Devi jaate the. Wahi chale jao.':HONEY[S.honey].n+'? Hamare zamane me Vaishno Devi jaate the. Khair, photo bhejna.'];
+   case 8:return ['pandit','Pandit ji','Shubh muhurat nikal aaya. Ab dakshina dekh lo: poora bill '+short(c.total)+'.'];
+   case 9:if(p.rejected)return ['bank','Bank manager','Is salary pe hum '+short(p.maxLoan)+' tak de sakte hain. Plan thoda chhota kar lijiye, phir zaroor baat karte hain.'];
+     return ['bank','Bank manager',p.loan?'Loan chahiye? Bas yahan, yahan aur yahan sign kar dijiye. EMI sirf '+inr(p.emi)+'.':'Aapko loan nahi chahiye? Kamaal hai. Credit card toh le lijiye.'];
+   case 10:return ['mummy','Mummy',S.kid>0?'Shaadi ho gayi. Ab khushkhabri kab suna rahe ho? '+S.kid+' saal? Itna late?':'Bachcha nahi? Dekhte hain do saal baad kya kehte ho.'];
+   default:return ['phupha','Phupha ji',p.loan?'Toh '+S.tenure+' saal tak reception ki kist bharoge. Khana achha tha, par itna bhi nahi.':'Bina loan ke shaadi! Beta tu toh mujhse bhi samajhdaar nikla.'];
+  }
+}
+
+/* ---------- panel builders ---------- */
+let PATCH=[];
+const UI={open:{},sel:-1,err:'',shareImg:'',force:false};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function cards(key,obj,o={}){
+  const nk=Object.keys(obj).length;
+  return '<div class="cards '+(o.cls||(nk===4||nk===2?'two':''))+'">'+Object.keys(obj).map(v=>{const it=obj[v],on=String(S[key])===String(v);let di='';
+    if(o.cost!==false&&!it.lock){PATCH.push(o.patch?o.patch(v):{[key]:parse(v)});di=' data-di="'+(PATCH.length-1)+'"';}
+    const name=o.name?o.name(v,it):it.n,desc=o.desc?o.desc(v,it):it.d;
+    return '<button type="button" class="card'+(on?' on':'')+(it.lock?' lock':'')+'" '+(it.lock?'data-lock="1"':'data-set="'+key+'" data-val="'+v+'"')+' aria-pressed="'+on+'"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+(di?'<em'+di+'></em>':'')+'</button>';}).join('')+'</div>';
+}
+function chips(map){return '<div class="chips">'+Object.keys(map).map(k=>{PATCH.push({[k]:!S[k]});return '<button type="button" class="chip'+(S[k]?' on':'')+'" data-tog="'+k+'" aria-pressed="'+!!S[k]+'">'+map[k][0]+'<em data-di="'+(PATCH.length-1)+'" data-tg="1"></em></button>';}).join('')+'</div>';}
+function slider(k,label,min,max,step,fmt,hint){const v=V(k);return '<label class="field" for="f-'+k+'"><span class="row"><span>'+label+'</span><output id="o-'+k+'">'+FMT[fmt](v)+'</output></span><input type="range" id="f-'+k+'" data-k="'+k+'" data-f="'+fmt+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'">'+(hint?'<small>'+hint+'</small>':'')+'</label>';}
+const q=(title,body)=>'<div class="q"><h3>'+title+'</h3>'+body+'</div>';
+const adv=(id,title,body)=>'<details class="adv" data-adv="'+id+'"'+(UI.open[id]?' open':'')+'><summary>'+title+'</summary>'+body+'</details>';
+const head=(t,l)=>'<p class="eyebrow">Level '+S.step+' / 10 · '+LEVELS[S.step]+'</p><h2>'+t+'</h2><p class="lead">'+l+'</p>';
+const nav=(label='Aage ▶')=>'<div class="nav">'+(S.step>0?'<button type="button" class="btn ghost" data-go="back">◀ Peeche</button>':'')+'<button type="button" class="btn" data-go="next">'+label+'</button></div>';
+const num=(o,keys)=>Object.fromEntries(keys.map(k=>[k,{n:o[k]}]));
+
+const STEP=[
+()=>'<p class="eyebrow">Ek shaadi. Das level. Do minute.</p><h2>Shaadi karni hai. Paisa kitna lagega?</h2><p class="lead">Tent, khana, daaru, sona, honeymoon: sab jodte jao aur dekho bill kaise chadhta hai. Aakhir me pata chalega kitna jodna hai, kitna loan lagega aur kist kab tak kategi.</p>'+
+  '<ul class="facts"><li><b>₹39.5 lakh</b>Average Indian shaadi, 2025 (WedMeGood survey)</li><li><b>79%</b>log bachat se dete hain, 15% loan lete hain</li><li><b>10–24%</b>shaadi ke personal loan ka byaaj</li></ul>'+
+  '<div class="nav"><button type="button" class="btn" data-go="next">Khel shuru karo ▶</button></div>',
+()=>head('Pehle hero ki baat','Bas chaar cheezein. Baaki sab hum andaza laga lenge.')+
+  q('Tum kaun?',cards('role',{groom:{n:'Dulha',d:'Ghodi meri hogi'},bride:{n:'Dulhan',d:'Entry meri hogi'}},{cls:'two',cost:false}))+
+  slider('income','Mahine ki kamai (in-hand)',15000,500000,5000,'inr')+
+  slider('savings','Ab tak jodi hui bachat',0,5000000,25000,'inr','Jitni bachat, utna bada ghar.')+
+  slider('months','Shaadi kab?',1,48,1,'when')+nav(),
+()=>head('Shaadi kitni badi?','Sheher, mehmaan aur style chuno. Isse ek andaza banega, phir har cheez badal sakte ho.')+
+  q('Kahan?',cards('tier',TIER))+
+  slider('guests','Kitne mehmaan?',50,1500,25,'gu')+
+  q('Style',cards('style',STYLE,{patch:v=>({style:v,...STYLE[v].p})}))+
+  '<div class="note" data-r="baseline"></div><div data-r="reality"></div>'+
+  adv('fn','Functions aur venue badlo',q('Kaun kaun se function?',chips(FN))+q('Venue',cards('venue',VENUE)))+nav(),
+()=>head('Khane me kya rakhoge?','Shaadi me log dulha-dulhan bhool jaate hain, paneer nahi bhoolte.')+
+  q('Veg ya non-veg?',cards('nonveg',{false:{n:'Shuddh shakahari',d:'Malai kofta zindabad'},true:{n:'Non-veg bhi',d:'Mutton kofta, kebab'}},{cls:'two'}))+
+  q('Menu',cards('menu',MENU,{name:(v,it)=>S.nonveg&&it.nn?it.nn:it.n,desc:(v,it)=>S.nonveg?it.nv:it.v}))+
+  '<div class="note" data-r="plate"></div>'+
+  adv('fx','Aur counter lagao',chips(FX))+nav(),
+()=>head('Daaru chalegi?','Budget badhao aur baraat ko dekho.')+
+  q('Kitni daaru?',cards('daaru',DAARU))+
+  (S.daaru!=='none'?q('Kahan se aayegi?',cards('dsrc',DSRC))+slider('drinkers','Kitne mehmaan peete hain?',10,90,5,'pct')+'<div class="note" data-r="bottles"></div>'+
+    adv('dall','Kitne function me?',cards('dall',{false:{n:'Sirf cocktail night'},true:{n:'Har function me'}},{cls:'two'})):'')+nav(),
+()=>head('Tashan kitna?','Sajawat, naach-gaana aur camera. Yahin se shaadi Instagram pe jaati hai.')+
+  q('Sajawat',cards('decor',DECOR))+q('Naach-gaana',chips(ENT))+q('Photo-video',cards('photo',PHOTO))+
+  adv('pre','Pre-wedding shoot',cards('preshoot',PRE))+nav(),
+()=>head('Kapde aur gehne','Ab '+(S.role==='groom'?'dulhan':'dulhe')+' ki entry. Sona sabse bhaari line hoti hai.')+
+  q('Kapde',cards('outfit',OUTFIT))+
+  slider('gold','Sona kitna?',0,300,5,'g','WedMeGood survey me gehne bill ka sabse bada hissa nikle (lagbhag 37%).')+
+  adv('gold','Sone ka rate aur makeup',slider('goldRate','22K sone ka rate',8000,20000,100,'gr','Nov 2026 me lagbhag ₹11,700–13,800 / g. Aaj ka rate daal lo.')+q('Makeup',cards('makeup',MAKEUP)))+nav(),
+()=>head('Honeymoon aur mehmaan-nawazi','Shaadi ke baad chhutti banti hai. Chalo ya ruk jao?')+
+  q('Honeymoon kahan?',cards('honey',HONEY,{desc:(v,it)=>it.p?it.nt+' raat se':''}))+
+  (S.honey!=='none'?adv('hm','Kitne din, kaisa hotel',slider('hnights','Kitni raatein?',2,15,1,'nt')+cards('hlevel',HLV)):'')+
+  adv('guest','Mehmaan-nawazi ke kharche',slider('rooms','Bahar ke mehmaanon ke kamre',0,100,1,'cnt')+slider('rnights','Kitni raat rukenge?',1,4,1,'nt')+slider('buses','Baraat ki bus',0,6,1,'cnt')+
+    q('Nyota',cards('invite',INVITE))+q('Return gift',cards('retgift',RET))+q('Rishtedaaron ko dena-lena',cards('relgift',REL))+q('Wedding planner (8% fees)',cards('planner',{false:{n:'Khud sambhal lenge'},true:{n:'Planner rakhenge'}},{cls:'two'}))+
+    slider('buffer','Phupha ji naraz fund (achanak ke kharche)',0,20,1,'pct'))+nav('Bill dikhao ▶'),
+()=>head('Bill aa gaya','Pandit ji ne muhurat nikala, halwai ne hisaab.')+
+  '<div data-r="reveal"></div>'+
+  q('Ye bill kaun bharega?',cards('share',{100:{n:'Sab hum',d:'100% apni side'},70:{n:'Zyada hum',d:'70%'},50:{n:'Aadha-aadha',d:'50-50 dono parivaar'},30:{n:'Kam hum',d:'30%'}},{cost:false}))+
+  slider('family','Ghar wale kitna denge?',0,5000000,25000,'inr','Jitna zyada maangoge, papa utne laal honge. Stage pe dekho.')+
+  q('Shagun aur tohfe loge?',cards('gift',GIFT,{cost:false}))+'<div class="note" data-r="gifts"></div>'+
+  (S.gift!=='none'?adv('lif','Lifafe me aksar kitna aata hai?',slider('lifafa','Ek lifafe ka average',101,5100,100,'lif','Chhote sheher me kam, metro me zyada. Tier ke hisaab se adjust hota hai.')):'')+
+  '<div class="q"><h3>Apna plan apne naam se save karo</h3><div class="txt"><label for="f-name">Naam<input id="f-name" data-k="name" data-t="1" autocomplete="name" value="'+esc(S.name)+'"></label><label for="f-phone">Phone<input id="f-phone" data-k="phone" data-t="1" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10 ank" value="'+esc(S.phone)+'"></label><label for="f-email">Email<input id="f-email" data-k="email" data-t="1" type="email" autocomplete="email" value="'+esc(S.email)+'"></label></div>'+
+  '<label class="check" for="f-consent"><input type="checkbox" id="f-consent" data-c="consent"'+(S.consent?' checked':'')+'><span>Wedding Cost Simulator mere plan ke baare me mujhse phone ya email pe baat kar sakta hai.</span></label><p class="err" id="err">'+esc(UI.err)+'</p></div>'+
+  nav(REQUIRE_LEAD?'Save karke aage ▶':'Jeb dekho ▶'),
+()=>head('Jeb se kitna, loan kitna?','Bill ek taraf, bachat doosri taraf. Beech ka gaddha bank bharega.')+
+  '<div data-r="plan"></div>'+
+  slider('msave','Har mahine kitna jod sakte ho?',0,Math.max(50000,Math.round(S.income*.9/1000)*1000),1000,'inr')+
+  slider('months','Shaadi kab?',1,48,1,'when')+
+  slider('tenure','Loan kitne saal ka?',1,7,1,'yr')+
+  slider('rate','Byaaj dar',9,24,.25,'rate','Bank 10–15%, NBFC aur app 14–24%. 2% processing fee jodi hai.')+
+  '<div data-r="north"></div><div data-r="reality"></div>'+nav(),
+()=>head('Shaadi ke baad ki zindagi','Ab do log, do kamai, aur naye kharche: sasural, rishtedaaron ki shaadiyan, shayad ek bachcha.')+
+  q((S.role==='groom'?'Biwi':'Pati')+' bhi kamate hain?',cards('spEarns',{true:{n:'Haan, dono kamate hain'},false:{n:'Nahi, ek hi kamai'}},{cls:'two',cost:false}))+
+  (S.spEarns?slider('spIncome',(S.role==='groom'?'Biwi':'Pati')+' ki mahine ki kamai',0,500000,5000,'inr'):'')+
+  q('Bachcha kab?',cards('kid',{0:{n:'Abhi plan nahi'},1:{n:'1 saal baad'},2:{n:'2 saal baad'},3:{n:'3 saal baad'},5:{n:'5 saal baad'}},{cost:false}))+
+  adv('life','Ghar ka kharcha, hike, sasural, school',
+    slider('living','Shaadi ke baad ghar ka mahine ka kharcha',10000,300000,1000,'inr','Kiraya, ration, bijli, petrol. Har saal 6% mehengai jodi hai.')+
+    slider('hike','Tumhari saalana hike',0,20,1,'pct')+(S.spEarns?slider('spHike','Partner ki saalana hike',0,20,1,'pct'):'')+
+    slider('inlaw','Sasural: tohfe, tyohar, mehmaani (saalana)',0,500000,10000,'inr')+
+    slider('relWed','Saal me kitni shaadiyon me jaoge?',0,12,1,'cnt')+slider('relWedCost','Har shaadi ka lifafa + aana-jaana',2000,100000,1000,'inr')+
+    slider('trips','Ghoomna-phirna (saalana)',0,500000,10000,'inr')+(S.kid>0?q('School',cards('school',SCHOOL,{cost:false,desc:(v,it)=>short(it.p[S.tier])+' / saal aaj'})):''))+
+  '<div data-r="tiles"></div>'+nav('Meri report dikhao ▶'),
+()=>'<p class="eyebrow">Report card'+(S.name.trim()?' · '+esc(S.name.trim()):'')+'</p><div data-r="report"></div>'+
+  '<div class="nav"><button type="button" class="btn" data-act="share">Share now ➤</button></div>'+(UI.shareImg?'<img class="shareimg" alt="Share karne wala report card" src="'+UI.shareImg+'"><textarea class="copybox" id="copybox" readonly>'+esc(summaryText()+'\n'+gameUrl())+'</textarea>':'')+
+  '<h2 data-r="verdict" style="margin-top:16px"></h2><p class="lead" data-r="verdict2"></p><div data-r="tiles"></div>'+
+  '<div class="q"><h3>Kist ka calendar</h3><ul class="legend"><li style="--c:var(--good)">Hara: jod rahe ho</li><li style="--c:var(--bad)">Laal: EMI kat rahi hai</li><li style="--c:#9c1410">Gehra laal: ghata</li><li style="--c:var(--info)">Neela: bada din</li></ul><div data-r="cal"></div><div class="mdet" data-r="mdet"></div></div>'+
+  '<div class="q"><h3>Mazedaar hisaab</h3><ul class="fun" data-r="fun"></ul></div>'+
+  adv('planb','Plan B: agar baat bigad gayi toh?',slider('divY','Shaadi ke kitne saal baad?',1,10,1,'yr')+'<div data-r="planb"></div>')+
+  adv('src','Ye numbers kahan se aaye?','<ul class="src"><li>Average shaadi ₹39.5 lakh, 79% bachat / 15% loan: <a href="https://www.freepressjournal.in/business/2025-lavish-indian-weddings-thrive-with-8-higher-spending-despite-soaring-gold-prices" target="_blank" rel="noopener">WedMeGood annual report 2025 (PTI)</a>, <a href="https://www.outlookmoney.com/banking/loan/big-fat-weddings-cost-couples-their-hard-earned-savings-only-15-per-cent-use-loans-report" target="_blank" rel="noopener">Outlook Money</a></li><li>Per plate ₹850–1,500 (veg ₹1,050, non-veg ₹1,250 typical): <a href="https://www.venuelook.com/costs/venue-prices-in-india" target="_blank" rel="noopener">VenueLook, Nov 2026</a></li><li>Gehne 37%, venue 23%, catering 20%, decor 20%: <a href="https://www.arabiaweddings.com/tips/indias-annual-wedding-industry-report-2024-2025" target="_blank" rel="noopener">WedMeGood 2024-25 report</a></li><li>Shaadi loan 10–24%: <a href="https://www.bankbazaar.com/personal-loan/marriage-loan.html" target="_blank" rel="noopener">BankBazaar</a>, <a href="https://www.icici.bank.in/personal-banking/loans/personal-loan/marriage-loans" target="_blank" rel="noopener">ICICI Bank</a></li><li>Photo-video ₹50k–3L: <a href="https://www.superprof.co.in/blog/wedding-photography-budget/" target="_blank" rel="noopener">Superprof</a>. Honeymoon: <a href="https://pickyourtrail.com/blog/bali-honeymoon-package-cost-from-india" target="_blank" rel="noopener">Pickyourtrail</a>, <a href="https://happyfares.in/blog/indian-honeymoon-under-1-5-lakh-2026/" target="_blank" rel="noopener">Happyfares</a></li><li>School fees ₹1–3 lakh / saal metro me, 10–12% saalana badhti hain: <a href="https://www.adityabirlacapital.com/abc-of-money/how-much-does-it-cost-to-raise-a-child-in-india" target="_blank" rel="noopener">Aditya Birla Capital</a>, <a href="https://www.outlookmoney.com/amp/story/personal-finance/from-nursery-to-class-xii-schooling-a-child-can-now-cost-up-to-rs-61-lakh-in-india" target="_blank" rel="noopener">Outlook Money</a></li><li>Maintenance 25% benchmark: <a href="https://www.livelaw.in/25-husbands-net-salary-just-proper-awarded-maintenance-wife-sc" target="_blank" rel="noopener">Kalyan Dey Chowdhury v. Rita Dey Chowdhury, SC 2017</a></li><li>Tier 2 aur Tier 3 ke daam metro ke daam ka andazan 70% aur 50% maane gaye hain. Ye sab andaze hain, quotation nahi.</li></ul>')+
+  '<div class="nav"><button type="button" class="btn ghost" data-go="back">◀ Badlo</button><button type="button" class="btn ghost" data-act="reset" style="flex:1">Naya khel shuru karo</button></div>'
+];
+
+/* ---------- live regions ---------- */
+const tile=(l,v,cls='')=>'<div class="tile '+cls+'"><small>'+l+'</small><b>'+v+'</b></div>';
+const REG={
+ baseline(){const c=compute(S),top=[...c.lines].sort((a,b)=>b[2]-a[2]).slice(0,3);return '<b>Andaza: '+short(c.wedding*.88)+' – '+short(c.wedding*1.12)+'</b><br>'+TIER[S.tier].n.split(' · ')[0]+' me '+S.guests+' mehmaanon ki '+STYLE[S.style].n.toLowerCase()+' shaadi aksar itne me hoti hai. Sabse bade kharche: '+top.map(l=>l[1].replace(/ \(.*/,'')+' '+short(l[2])).join(', ')+'.';},
+ plate(){const c=compute(S);return '<b>'+inr(c.plate)+' / plate</b> × '+Math.round(c.plates)+' plate (sab function milake) = <b>'+short(c.food)+'</b>';},
+ bottles(){const c=compute(S),b=Math.ceil(c.heads*.24/.75),beer=Math.ceil(c.heads*1.2/12);return '<b>'+Math.round(c.heads)+' peene wale</b> = lagbhag '+b+' bottle + '+beer+' crate beer. Bartender, baraf, glass aur ek din ka licence (₹12k) joda hai. Total <b>'+short(c.daaru)+'</b>.';},
+ reality(){const c=compute(S),p=plan(S,c);if(!p.rejected)return '';return '<div class="note"><b>Ye plan abhi budget se thoda bahar hai.</b><br>'+inr(S.income)+' ki kamai pe bank aksar '+short(p.maxLoan)+' tak ka loan deta hai (lagbhag 24 mahine ki salary). Is plan me '+short(p.loan)+' loan chahiye, yaani '+short(p.short)+' ka intezaam abhi nahi ho pa raha. Thoda chhota plan bhi utna hi yaadgaar hota hai.<button type="button" class="btn" data-act="sober">Plan ko budget me fit karo</button></div>';},
+ gifts(){const c=compute(S);return S.gift==='none'?'<b>₹0 wapas.</b> Izzat poori, lifafa zero.':'<b>Lagbhag '+short(c.gifts)+' wapas aayega.</b> '+Math.round(c.hh*S.share/100)+' parivaar tumhari side ke, har ek ka lifafa'+(S.gift==='full'?', plus kareebi rishtedaaron ke bade tohfe':'')+'. Ye tumhare hisse se ghat gaya.';},
+ reveal(){const c=compute(S),d=c.total-NATIONAL_AVG;return '<p class="big">'+inr(c.total)+'</p><p class="lead">'+(d>0?'Average Indian shaadi (₹39.5 L) se '+short(d)+' zyada.':'Average Indian shaadi (₹39.5 L) se '+short(-d)+' kam. Samajhdaar.')+' Tumhe bharna hai'+(c.gifts?' (shagun ghata ke)':'')+': <b style="color:var(--genda)">'+inr(c.need)+'</b></p>';},
+ plan(){const c=compute(S),p=plan(S,c),n=c.need,a=Math.min(n,S.savings),b=Math.min(n-a,p.future),f=Math.min(n-a-b,S.family),l=Math.max(0,n-a-b-f),pc=x=>(x/n*100).toFixed(2)+'%';
+   return '<div class="split" role="img" aria-label="Paisa kahan se aayega"><i style="width:'+pc(a)+';background:var(--good)"></i><i style="width:'+pc(b)+';background:#8ee6b4"></i><i style="width:'+pc(f)+';background:var(--info)"></i><i style="width:'+pc(l)+';background:var(--bad)"></i></div>'+
+   '<ul class="legend"><li style="--c:var(--good)">Bachat '+short(a)+'</li><li style="--c:#8ee6b4">Shaadi tak aur jodoge '+short(b)+'</li><li style="--c:var(--info)">Ghar wale '+short(f)+'</li><li style="--c:var(--bad)">Loan '+short(p.loan)+'</li></ul>'+
+   '<div class="tiles">'+tile('Tumhe chahiye',short(n))+(p.loan?tile('Loan',short(p.loan),'bad')+tile('EMI × '+p.n+' mahine',inr(p.emi),'bad')+tile('Sirf byaaj',short(p.interest),'bad')+tile('EMI = kamai ka',p.emiPct.toFixed(0)+'%',p.emiPct>40?'bad':p.emiPct>25?'':'good')+tile('Kist khatam',mlabel(S.months+p.n),'info'):tile('Loan','₹0','good')+tile('Shaadi ke baad bachega',short(-p.gap),'good'))+'</div>';},
+ north(){const c=compute(S),p=plan(S,c);if(!p.loan)return '<div class="note"><b>Bina loan ke shaadi.</b> Jo jod rahe ho wahi kaafi hai. EMI ka ek rupaya nahi.</div>';
+   return '<div class="note"><b>Bina loan ke shaadi karni hai?</b> Aaj se har mahine <b>'+inr(p.needMonthly)+'</b> jodo (abhi '+inr(p.ms)+' jod rahe ho)'+(isFinite(p.delay)?', ya shaadi <b>'+p.delay+' mahine</b> aage khiskao ('+mlabel(S.months+p.delay)+').':'.')+(p.emiPct>40?' Abhi EMI kamai ka '+p.emiPct.toFixed(0)+'% kha rahi hai. 40% se upar khatra hai.':'')+'</div>';},
+ tiles(){const P=PJ=project(S),p=P.p;return '<div class="tiles">'+tile('Shaadi ka poora bill',short(P.c.total))+tile('Tumhari jeb se',short(P.c.need),'info')+(p.loan?tile('Laal mahine (EMI)',P.red,'bad')+tile('Kist khatam',P.loanEnd,'info'):tile('Loan','₹0','good'))+(P.def?tile('Ghate wale mahine',P.def,'bad'):'')+tile('Shaadi ke 10 saal baad jama',short(P.finalBal),P.finalBal<0?'bad':'good')+'</div>';},
+ report(){const G=grades();return '<div class="badge"><small>Tumhara khitaab</small><b>'+G.title+'</b></div><ul class="grades">'+G.rows.map(r=>'<li>'+r[0]+'<b style="--g:'+GCOL(r[1])+'">'+r[1]+'</b></li>').join('')+'</ul>';},
+ verdict(){const P=PJ||project(S);return P.p.loan?'Shaadi '+short(P.c.need)+' ki. Kist '+P.loanEnd+' tak.':'Shaadi '+short(P.c.need)+' ki. Ek rupaya loan nahi.';},
+ verdict2(){const P=PJ||project(S),p=P.p;return p.loan?'Shaadi tak tumhare paas '+short(p.funds)+' honge. Baaki '+short(p.loan)+' bank dega, '+inr(p.emi)+' mahina, '+S.tenure+' saal. Byaaj me hi '+short(p.interest)+' jayega. Loan se bachna hai toh aaj se '+inr(p.needMonthly)+' mahina jodo.':'Shaadi tak tumhare paas '+short(p.funds)+' honge, zaroorat '+short(P.c.need)+' ki hai. Shaadi ke agle din bhi khaate me '+short(-p.gap)+' bachega.';},
+ cal(){const P=PJ||project(S),y0=P.months[0].y,y1=P.months[P.months.length-1].y,by={};P.months.forEach(d=>by[d.y+'-'+d.m]=d);
+   let h='<div class="cal"><span></span>'+MON.map(m=>'<span>'+m[0]+'</span>').join('');
+   for(let y=y0;y<=y1;y++){h+='<span class="yr">'+y+'</span>';for(let m=0;m<12;m++){const d=by[y+'-'+m];h+=d?'<button type="button" class="c'+d.type+(UI.sel===d.i?' sel':'')+'" data-cell="'+d.i+'" aria-label="'+MON[m]+' '+y+': '+esc(d.note)+'">'+d.icon+'</button>':'<i></i>';}}
+   return h+'</div>';},
+ mdet(){const P=PJ||project(S),d=P.months[UI.sel>=0?UI.sel:S.months]||P.months[0];return '<b>'+MON[d.m]+' '+d.y+'</b> · '+d.note+'<br>Kamai '+short(d.inc)+' · Kharcha '+short(d.out)+(d.emi?' (EMI '+short(d.emi)+')':'')+' · '+(d.net>=0?'Bacha ':'Ghata ')+short(Math.abs(d.net))+' · Jama '+short(d.bal)+'<br><small style="color:var(--muted)">Kisi bhi mahine pe tap karo.</small>';},
+ fun(){const P=PJ||project(S),c=P.c,p=P.p,rows=[['Har mehmaan pe kharcha',inr(c.total/S.guests)],['Har phere ki keemat (7 phere)',short(c.wedding/7)],['Tumhari kitne mahine ki kamai',(c.need/S.income).toFixed(1)+' mahine'],['Shaadi ke pehle saal ki har raat padi',inr((c.need+p.interest)/365)],['Yahi paisa 20 saal 12% pe lagta toh',short(c.need*Math.pow(1.12,20))]];
+   if(c.daaru)rows.push(['Har peene wale pe daaru',inr(c.daaru/c.heads)]);if(c.gold)rows.push(['Sona, tola me',trim((S.gold/11.66).toFixed(1))+' tola']);
+   return rows.map(r=>'<li><span>'+r[0]+'</span><b>'+r[1]+'</b></li>').join('');},
+ planb(){const P=PJ||project(S),p=P.p,k=S.divY*12,r=S.rate/1200,left=p.loan&&k<p.n?p.loan*(Math.pow(1+r,p.n)-Math.pow(1+r,k))/(Math.pow(1+r,p.n)-1):0;
+   const yr=Math.floor((S.months+k)/12),me=S.income*Math.pow(1+S.hike/100,yr),sp=S.spEarns?V('spIncome')*Math.pow(1+S.spHike/100,yr):0;
+   return '<div class="tiles">'+tile('Shaadi ka doob chuka kharcha',short(P.c.need),'bad')+tile('Tab bhi bacha hua loan',short(left),left?'bad':'good')+tile('Aapsi sehmati se talaq (vakeel)','₹50k – 1.5 L')+tile('Ladke wala case (3–5 saal)','₹3 – 10 L+','bad')+tile('Maintenance ka andaza',me>sp*1.2?inr(me*.25)+' / mahina':'Shayad zero',me>sp*1.2?'bad':'good')+'</div><p class="src">Supreme Court ne 2017 me kamane wale ki net salary ka 25% maintenance ke liye theek maana tha, par court dono ki kamai, bachche aur rehan-sehan dekh ke case-by-case tay karta hai'+(S.kid>0&&S.divY>=S.kid?'. Bachche ka kharcha alag lagega':'')+'. Ye kanooni salah nahi hai. Aur sabse sasta plan B: shaadi sambhal ke rakho.</p>';}
+};
+function grades(){
+  const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,pick2=(v,th,g)=>g[th.findIndex(x=>v<=x)]||g[g.length-1];
+  const show=pick2(-c.total/NATIONAL_AVG,[-2,-1.2,-.7,-.4],['A+','A','B','C','D']);
+  const jeb=pick2(c.need/S.income,[10,18,30,45,70],['A+','A','B','C','D','F']);
+  const karz=p.rejected?'F':!p.loan?'A+':pick2(p.emiPct,[15,25,40,60],['A','B','C','D','F']);
+  const ph=['F','D','C','B','A','A+','A+'][{none:0,basic:1,premium:2,top:3}[S.daaru]+{simple:0,classic:1,premium:2,luxe:3}[S.menu]];
+  const mum=S.gold>=150?'A+':S.gold>=80?'A':S.gold>=40?'B':S.gold>=20?'C':S.gold>0?'D':'F';
+  const pr=S.family/Math.max(1,c.wedding*S.share/100),bp=pr>=.6?'F':pr>=.3?'C':pr>0?'B':'A+';
+  const who=S.role==='groom'?'Dulha':'Dulhan',rich=show==='A+'||show==='A';
+  const title=p.rejected?'Sapno ka Saudagar':!p.loan&&rich?'Asli Raees':!p.loan?'Samajhdaar '+who:p.emiPct>40?'EMI ka Sipahi':rich?(S.role==='groom'?'Udhaar ka Shehzada':'Udhaar ki Shehzadi'):'Jugaadu '+who;
+  return {title,rows:[['Dikhawa',show],['Jeb ki sehat',jeb],['Karze se doori',karz],['Phupha ji ki khushi',ph],['Mummy ki khushi',mum],['Papa ka BP',bp]],P};
+}
+const GCOL=g=>g[0]==='A'?'#3fd47f':g==='B'?'#58a6ff':g==='C'?'#ffb627':'#ff5a52';
+function recapCaption(i){
+  const P=PJ&&PJ.months?PJ:project(S),c=P.c,p=P.p,sum=k=>c.lines.filter(l=>l[0]===k).reduce((a,l)=>a+l[2],0);
+  return ['Kamai '+short(S.income)+' · Bachat '+short(S.savings),'Rishta pakka!',TIER[S.tier].n.split(' · ')[0]+' · '+S.guests+' mehmaan · '+STYLE[S.style].n,'Khana '+short(sum(3)),S.daaru==='none'?'Sookhi shaadi':'Daaru '+short(sum(4)),'Tashan '+short(sum(5)),'Sona '+S.gold+' g · Kapde '+short(c.lines.filter(l=>l[1].startsWith('Kapde')).reduce((a,l)=>a+l[2],0)),S.honey==='none'?'Honeymoon baad me':'Honeymoon · '+HONEY[S.honey].n,'Poora bill '+short(c.total),p.loan?'Loan '+short(p.loan)+' · EMI '+inr(p.emi):'Loan zero!',p.loan?'Kist '+P.loanEnd+' tak':'10 saal baad jama '+short(P.finalBal)][i]||'';
+}
+const gameUrl=()=>/^https?:$/.test(location.protocol)&&/github\.io$|\.[a-z]{2,}$/.test(location.hostname)&&!/claude|anthropic|localhost/.test(location.hostname)?location.origin+location.pathname:GAME_URL;
+function shareCard(){
+  const G=grades(),P=G.P,c=P.c,p=P.p,W=1080,Hh=1350,k=document.createElement('canvas');k.width=W;k.height=Hh;const x=k.getContext('2d');
+  const bg=x.createLinearGradient(0,0,0,Hh);bg.addColorStop(0,'#160d2e');bg.addColorStop(1,'#3a1f66');x.fillStyle=bg;x.fillRect(0,0,W,Hh);
+  try{const sw=cv.width,sh=cv.height,dw=1000,dh=Math.min(520,dw*sh/sw),cw=sw,ch=dh/dw*sw;x.drawImage(cv,0,Math.max(0,(sh-ch)/2),cw,Math.min(sh,ch),40,40,dw,dh);x.strokeStyle='#4d3a8f';x.lineWidth=8;x.strokeRect(40,40,dw,dh);}catch(e){}
+  const F=(sz,wt=800)=>x.font=wt+' '+sz+'px "Baloo 2","Trebuchet MS",sans-serif';x.textBaseline='top';
+  x.fillStyle='#ffb627';F(40);x.fillText('WEDDING COST SIMULATOR',40,590);
+  x.fillStyle='#ff4d97';x.save();x.translate(40,650);x.rotate(-.015);x.fillRect(0,0,1000,120);x.fillStyle='#fff';F(76);x.fillText(G.title,24,14);x.restore();
+  x.fillStyle='#fff5e0';F(58);x.fillText('Shaadi ka bill: '+short(c.total),40,800);
+  F(40,600);x.fillStyle='#b9a9e0';x.fillText('Mujhe bharna hai '+short(c.need)+(p.loan?' · Loan '+short(p.loan):' · Loan zero'),40,872);
+  x.fillText(p.loan?'EMI '+inr(p.emi)+' · kist '+P.loanEnd+' tak':'Ek rupaya EMI nahi',40,922);
+  G.rows.forEach((r,i)=>{const gx=40+(i%2)*510,gy=1000+((i/2)|0)*82;x.fillStyle='#0c061d';x.fillRect(gx,gy,490,68);x.fillStyle='#fff5e0';F(34,600);x.fillText(r[0],gx+18,gy+14);x.fillStyle=GCOL(r[1]);x.fillRect(gx+388,gy+8,88,52);x.fillStyle='#12081f';F(38);x.textAlign='center';x.fillText(r[1],gx+432,gy+12);x.textAlign='left';});
+  x.fillStyle='#ffb627';F(34);x.fillText('Apni shaadi ka bill nikalo: '+gameUrl().replace(/^https?:\/\//,'').replace(/\/$/,''),40,1270);
+  return k;
+}
+async function share(){
+  const txt=summaryText(),url=gameUrl();let k=null,done=false;
+  try{k=shareCard();const blob=await new Promise(r=>k.toBlob(r,'image/png'));const file=new File([blob],'meri-shaadi-ka-bill.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt+'\n'+url});done=true;}
+    else if(navigator.share){await navigator.share({text:txt,url});done=true;}
+  }catch(e){if(e&&e.name==='AbortError')return;}
+  if(done)return;
+  try{UI.shareImg=k?k.toDataURL('image/png'):'';}catch(e){UI.shareImg='';}
+  render();
+  try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Caption copy ho gaya. Image save karke Instagram pe daalo.');}catch(e){toast('Image ko daba ke save karo, phir Instagram pe daalo.');const cb=$('#copybox');cb&&cb.select();}
+}
+function summaryText(){const P=PJ||project(S),c=P.c,p=P.p;return 'Meri shaadi ka hisaab (Wedding Cost Simulator)\n'+TIER[S.tier].n+' · '+S.guests+' mehmaan · '+STYLE[S.style].n+'\nPoora bill: '+inr(c.total)+'\nMera hissa: '+inr(c.need)+'\n'+(p.loan?'Loan: '+inr(p.loan)+' · EMI '+inr(p.emi)+' × '+p.n+' mahine · kist '+P.loanEnd+' tak':'Loan: zero')+'\nBina loan ke liye har mahine jodna hoga: '+inr(p.needMonthly)+'\nHar mehmaan pe: '+inr(c.total/S.guests);}
+
+/* ---------- render ---------- */
+const panel=$('#panel');
+let shown=0,hudAnim=0;
+function setHud(target,instant){
+  const el=$('#hudAmt'),from=shown;cancelAnimationFrame(hudAnim);
+  if(instant||RM){shown=target;el.textContent=inr(target);return;}
+  const t0=performance.now();(function tick(n){const u=clamp((n-t0)/550,0,1);shown=from+(target-from)*(1-Math.pow(1-u,3));el.textContent=inr(shown);if(u<1)hudAnim=requestAnimationFrame(tick);else shown=target;})(t0);
+}
+let lastCount=0;
+function live(first){
+  const c=compute(S),p=plan(S,c);if(S.step>=10)PJ=project(S);else PJ={c,p,finalBal:0};
+  $$('[data-r]',panel).forEach(el=>{const f=REG[el.dataset.r];if(f)el.innerHTML=f();});
+  const base=c.total;
+  $$('[data-di]',panel).forEach(el=>{const patch=PATCH[+el.dataset.di],d=compute({...S,...patch}).total-base;
+    if(el.dataset.tg){const k=Object.keys(patch)[0];el.textContent=S[k]?short(-d):'+'+short(d);return;}
+    const on=el.parentElement.classList.contains('on');el.className=on?'':d>0?'up':d<0?'dn':'';el.textContent=on?'✓ chuna hua':Math.abs(d)<500?'same':(d>0?'+':'')+short(d);});
+  // bill
+  const ct=counted(c);
+  let h=c.lines.map(l=>'<li class="'+(l[0]<=S.max?'':'est')+'"><span>'+l[1]+'</span><span>'+short(l[2])+'</span></li>').join('');
+  h+='<li class="sum"><span>Poora bill'+(S.max<7?' (andaza)':'')+'</span><span>'+inr(c.total)+'</span></li>';
+  if(S.max>=8)h+=(c.gifts?'<li class="grn"><span>Shagun / tohfe mile</span><span>−'+short(c.gifts)+'</span></li>':'')+'<li class="me"><span>Tumhe bharna hai ('+S.share+'% hissa)</span><span>'+inr(c.need)+'</span></li>';
+  if(S.max>=9)h+='<li class="grn"><span>Jeb + ghar wale</span><span>'+inr(Math.min(c.need,p.funds))+'</span></li>'+(p.loan?'<li class="red"><span>Loan</span><span>'+inr(p.loan)+'</span></li><li class="red"><span>EMI × '+p.n+'</span><span>'+inr(p.emi)+'</span></li>':'');
+  $('#bill').innerHTML=h;$('#billHint').textContent=S.max<2?'namoona':S.max<7?'ab tak '+short(ct):'';
+  $('#hudSub').textContent=S.max>=9&&p.loan?'EMI '+inr(p.emi)+' × '+p.n:S.max>=8?'Tumhara hissa '+short(c.need):S.max>=2?'Andaza '+short(c.total):'';
+  // coins
+  const diff=ct-lastCount;
+  if(!first&&Math.abs(diff)>=1000){const n=clamp(Math.round(Math.log10(Math.abs(diff)/2000+1)*5),1,16);coinsFly(n,diff>0);const hud=$('#hud');hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');}
+  lastCount=ct;setHud(ct,first);
+  syncWorld();
+}
+function render(first){
+  PATCH=[];panel.innerHTML=STEP[S.step]();
+  $('#lvl').textContent=S.step===0?'START':S.step>=11?'REPORT':'LVL '+S.step+'/10';
+  $('#garland').innerHTML=LEVELS.slice(1).map((n,i)=>{const st=i+1;return '<button type="button" class="bead'+(st<S.step?' done':st===S.step?' now':'')+'" data-jump="'+st+'" title="'+n+'" aria-label="Level '+st+': '+n+'"'+(st>S.max?' disabled':'')+'></button>';}).join('');
+  live(first);
+}
+let toastT=0;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400);}
+const ACH={};
+function achieve(){
+  const c=compute(S),p=plan(S,c),list=[[S.guests>=800&&S.step>=2,'Unlocked: Poora mohalla aa gaya'],[S.daaru==='top'&&S.step>=4,'Unlocked: Patiala Peg Pro'],[S.daaru!=='none'&&S.drinkers>=75&&S.step>=4,'Unlocked: Tulli baraat'],[S.gold>=150&&S.step>=6,'Unlocked: Chalti-phirti sone ki dukaan'],[S.honey==='europe'&&S.step>=7,'Unlocked: Videsh yatra'],[S.step>=9&&!p.loan,'Unlocked: Karza-mukt dulha-dulhan'],[S.step>=9&&p.loan&&S.tenure>=5,'Unlocked: EMI ka sipahi'],[S.e_celeb&&S.step>=5,'Unlocked: Celebrity shaadi']];
+  for(const [ok,t] of list)if(ok&&!ACH[t]){ACH[t]=1;toast(t);SFX.level();break;}
+}
+let prevStep=-1;
+function sober(){
+  const order=['royal','grand','classic','simple'];let i=order.indexOf(S.style);
+  while(plan(S).rejected&&i<order.length-1){i++;S.style=order[i];Object.assign(S,STYLE[order[i]].p);}
+  if(plan(S).rejected){S.daaru='none';if(S.honey!=='none')S.honey='goa';S.tenure=7;}
+  while(plan(S).rejected&&S.guests>50)S.guests-=25;
+  while(plan(S).rejected&&S.gold>0)S.gold-=5;
+  while(plan(S).rejected&&S.months<48)S.months+=3;
+  UI.force=plan(S).rejected;
+  toast(UI.force?'Abhi bhi thoda kam pad raha hai. Date aage badha ke dekho.':'Plan ab budget me aa gaya.');UI.force?SFX.sad():SFX.level();
+  Wd.pulse=1.1;render();say(...quip());save();
+}
+function enter(){
+  const st=S.step;S.max=Math.max(S.max,st);
+  render();say(...quip());
+  stageEnter(st,prevStep);prevStep=st;
+  if(st===8){SFX.win();coinsFly(16,true);}
+  else if(st===9){const p=plan(S);p.loan?SFX.sad():SFX.win();}
+  else if(st===11){UI.sel=-1;sendLead('completed');}
+  else if(st>0)SFX.level();
+  achieve();save();
+  if(matchMedia('(max-width:860px)').matches)window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
+}
+function validLead(){
+  const any=S.name.trim()||S.phone.trim()||S.email.trim();
+  if(!any&&!REQUIRE_LEAD)return true;
+  if(!/^[6-9]\d{9}$/.test(S.phone.trim()))return (UI.err='Phone number 10 ank ka daalo, 6–9 se shuru.',false);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email.trim()))return (UI.err='Email sahi daalo, jaise naam@gmail.com.',false);
+  if(!S.consent)return (UI.err='Contact ki ijazat wala box tick karo.',false);
+  UI.err='';return true;
+}
+function sendLead(event){
+  if(!S.phone||!S.email||!S.consent)return;
+  const c=compute(S),p=plan(S,c);
+  const body=JSON.stringify({event,ts:new Date().toISOString(),name:S.name.trim(),phone:S.phone.trim(),email:S.email.trim(),role:S.role,tier:S.tier,guests:S.guests,style:S.style,months:S.months,income:S.income,savings:S.savings,total:Math.round(c.total),need:Math.round(c.need),loan:p.loan,emi:Math.round(p.emi),tenure:S.tenure,daaru:S.daaru,honeymoon:S.honey,gold_g:S.gold});
+  if(!LEAD_ENDPOINT)return;
+  try{fetch(LEAD_ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{});}catch(e){}
+}
+const parse=v=>v==='true'?true:v==='false'?false:(v!==''&&!isNaN(v))?Number(v):v;
+panel.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;audio();
+  if(b.dataset.lock){toast('Ye raasta band hai. Kanoon ke haath lambe hote hain.');SFX.sad();return;}
+  if(b.dataset.set){const k=b.dataset.set,v=parse(b.dataset.val);const old=S[k];if(k==='style')Object.assign(S,STYLE[v].p);S[k]=v;SFX.click();render();say(...quip());if(S.step===3)dropFood();if(old!==v)stageChange(k,old);achieve();save();return;}
+  if(b.dataset.tog){S[b.dataset.tog]=!S[b.dataset.tog];SFX.click();render();if(S.step===3)dropFood();achieve();save();return;}
+  if(b.dataset.cell){UI.sel=+b.dataset.cell;$$('[data-r=cal],[data-r=mdet]',panel).forEach(el=>el.innerHTML=REG[el.dataset.r]());return;}
+  if(b.dataset.act==='share'){share();return;}
+  if(b.dataset.act==='sober'){sober();return;}
+  if(b.dataset.act==='reset'){prevStep=-1;UI.force=false;const snd=S.sound;S={...D,sound:snd};UI.shareImg='';lastCount=0;shown=0;Wd.guests=[];Wd.houseL=-1;enter();return;}
+  if(b.dataset.go==='back'){S.step=Math.max(0,S.step-1);enter();return;}
+  if(b.dataset.go==='next'){
+    if(S.step===9&&plan(S).rejected&&!UI.force){toast('Loan limit se zyada hai. Pehle plan ko budget me laao.');SFX.sad();const r=$('[data-r=reality]',panel);r&&r.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});return;}
+    if(S.step===8){if(!validLead()){$('#err').textContent=UI.err;SFX.sad();return;}sendLead('lead');}
+    if(S.step===10){const g=$('.game');g.classList.add('whoosh');SFX.whoosh();setTimeout(()=>{g.classList.remove('whoosh');S.step=11;enter();g.classList.add('arrive');setTimeout(()=>g.classList.remove('arrive'),560);},RM?0:500);return;}
+    S.step=Math.min(11,S.step+1);enter();}
+});
+panel.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.c){S[el.dataset.c]=el.checked;save();return;}
+  const k=el.dataset.k;if(!k)return;
+  if(el.dataset.t){S[k]=k==='phone'?el.value.replace(/\D/g,'').slice(0,10):el.value;if(k==='phone'&&el.value!==S[k])el.value=S[k];save();return;}
+  S[k]=Number(el.value);const o=$('#o-'+k);if(o)o.textContent=FMT[el.dataset.f](S[k]);
+  live();save();
+});
+panel.addEventListener('change',e=>{if(e.target.dataset.k&&!e.target.dataset.t){audio();say(...quip());achieve();}});
+panel.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.adv)UI.open[d.dataset.adv]=d.open;},true);
+$('#garland').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b||b.disabled)return;audio();S.step=+b.dataset.jump;enter();});
+$('#hud').addEventListener('click',()=>{const b=$('#billbox');b.open=true;b.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'});});
+const sndBtn=$('#snd');
+const sndLabel=()=>{sndBtn.textContent=S.sound?'♪ Sound ON':'♪ Sound OFF';sndBtn.setAttribute('aria-pressed',S.sound);};
+sndBtn.addEventListener('click',()=>{S.sound=!S.sound;sndLabel();if(S.sound){audio();SFX.coin();}save();});
+
+/* ---------- boot ---------- */
+if(S.step>S.max)S.step=S.max;
+sndLabel();
+if(matchMedia('(max-width:860px)').matches)$('#billbox').open=false;
+Wd.houseH=houseLevel();fit();
+{const s0=shot();cam.x=s0.x;cam.y=s0.y;cam.z=Math.min(VW/s0.w,VH/s0.h);Wd.vr=1;Wd.ven=S.venue;Wd.bp=S.step>=2?1:0;prevStep=S.step;const g0=scene();groom.x=g0.gh+72;bride.x=g0.bh+72;}
+render(true);say(...quip());
+if(S.step===3)dropFood();
+if(S.step===11)recapStart();
+requestAnimationFrame(frame);
+window.__wcs={S:()=>S,compute,plan,project,Wd,cam};
+})();
+</script>
+
+</html>
