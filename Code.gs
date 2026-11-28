@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /**
  * Wedding Cost Simulator - lead capture.
  * Bound to the "Lead Masterbase" Google Sheet. Deployed as a Web app
