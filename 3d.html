@@ -214,6 +214,7 @@ details.adv[open]>summary{margin-bottom:10px;color:var(--ink)}
   .game{grid-template-columns:minmax(0,1fr)}
   .left,.right{display:contents}
   .stagebox{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;order:1;height:auto;min-height:0}
+  .ntag{font-size:9px;letter-spacing:.02em;padding:0 5px;border-width:1px;line-height:1.45}
   .view{flex:none;height:33.333vh;height:33.333svh;min-height:170px}   /* phone: the scene takes a third of the screen, questions get the rest */
   .panel{order:2} .billbox{order:3}
   .dlg{min-height:50px;padding:6px 8px}
@@ -902,7 +903,7 @@ stageEnter=function(st,prev){
 stageChange=function(k){if(k==='tier'){Wd.pulse=1.2;SFX.whoosh();}if(k==='honey'){fadeTo(1);SFX.whoosh();Wd.snap=true;}if(k==='role')Wd.snap=true;};
 stagePulse=function(){Wd.pulse=1.2;};
 stageReset=function(){while(guests.length){const p=guests.pop();SC.remove(p.g);people.splice(people.indexOf(p),1);}Wd.houseL=-1;Wd.bp=0;};
-fit=function(){const w=cv.clientWidth,h=cv.clientHeight;if(!R3||w<10||h<10)return;R3.setSize(w,h,false);CAM.aspect=w/h;CAM.updateProjectionMatrix();};
+fit=function(){const w=cv.clientWidth,h=cv.clientHeight;if(!R3||w<10||h<10)return;tagEls.forEach(e=>e._w=0);R3.setSize(w,h,false);CAM.aspect=w/h;CAM.updateProjectionMatrix();};
 if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);
 stageSnap=function(){if(R3)R3.render(SC,CAM);};
 stageBoot=function(){fit();Wd.vr=S.step>=2?1:0;Wd.ven=S.venue;Wd.bp=S.step>=2?1:0;Wd.snap=true;Wd.tier=S.tier;blds.forEach(b=>b.cur=bldH(S.tier,b.hh));bldSync();
@@ -1108,7 +1109,16 @@ function tick(dt){
     if(who&&who.g.visible)Wd.bub={p:who,txt,until:t+2};}
   if(Wd.bub){const p=Wd.bub.p.g.position;bubEl.textContent=Wd.bub.txt;place(bubEl,p.x,p.y+2.25*(Wd.bub.p.big||1),p.z);}else bubEl.hidden=true;
   const tagOn=st<=1||!!q||st===5||st===6||st===8||st===10,tl=tagOn?[groom,bride,gPa,gMa,bPa,bMa,XP.celeb,XP.anchor,XP.choreo].filter(p=>p.g.visible&&p.tag&&!(Wd.bub&&Wd.bub.p===p)&&(st<=1||q||st===10||p.vip||(st!==5&&(p===groom||p===bride))||(st===8&&p===hPa))):[];
-  tagEls.forEach((el,i)=>{const p=tl[i];if(!p){el.hidden=true;return;}el.textContent=p.tag;el.classList.toggle('me',p===H);const P3=p.g.position;place(el,P3.x,(p.vip?.44:P3.y)+(p===groom&&wedLook?2.5:2.2)*(p.big||1)+(p===H&&tum.visible?.5:0),P3.z);});
+  const tb=[],cw=cv.clientWidth,chh=cv.clientHeight;
+  tagEls.forEach((el,i)=>{const p=tl[i];if(!p){el.hidden=true;return;}if(el.textContent!==p.tag){el.textContent=p.tag;el._w=0;}el.classList.toggle('me',p===H);const P3=p.g.position;
+    proj.set(P3.x,(p.vip?.44:P3.y)+(p===groom&&wedLook?2.5:2.2)*(p.big||1)+(p===H&&tum.visible?.5:0),P3.z).project(CAM);
+    if(proj.z>1||Math.abs(proj.x)>1.15||Math.abs(proj.y)>1.15){el.hidden=true;return;}
+    el.hidden=false;if(!el._w){el._w=el.offsetWidth;el._h=el.offsetHeight;}
+    tb.push({el,w:el._w,h:el._h,me:p===H?1:0,x:clamp((proj.x*.5+.5)*cw,el._w/2+3,Math.max(el._w/2+3,cw-el._w/2-3)),y:(-proj.y*.5+.5)*chh});});
+  // the player's tag keeps its place; any tag that would sit on another one moves up a row
+  tb.sort((a,b)=>(b.me-a.me)||(b.y-a.y));
+  for(let i=0;i<tb.length;i++){const b=tb[i];let n=0;while(n++<6&&tb.slice(0,i).some(d=>Math.abs(d.x-b.x)<(d.w+b.w)/2+3&&Math.abs(d.y-b.y)<(d.h+b.h)/2+1))b.y-=b.h+2;
+    b.el.style.transform='translate(-50%,-100%) translate('+b.x.toFixed(1)+'px,'+b.y.toFixed(1)+'px)';}
   vfEl.hidden=!(st===6&&sc.photo);
   fadeA=Math.max(0,fadeA-dt*2.4);flashA=Math.max(0,flashA-dt*5);fadeEl.style.opacity=fadeA.toFixed(3);flashEl.style.opacity=flashA.toFixed(3);
   if(R3)R3.render(SC,CAM);
